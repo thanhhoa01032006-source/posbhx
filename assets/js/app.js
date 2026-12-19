@@ -836,7 +836,7 @@ function setupTableSearch(){
 function renderProducts(){
   document.getElementById('pageContent').innerHTML=`
     ${tableToolbar('Tìm theo tên hoặc mã vạch')}
-    <div class="table-wrap"><table><thead><tr><th>Mã vạch</th><th>Tên sản phẩm</th><th>Danh mục</th><th>Đơn giá</th><th>Tồn kho</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    <div class="table-wrap"><table class="product-table"><thead><tr><th>Mã vạch</th><th>Tên sản phẩm</th><th>Danh mục</th><th>Đơn giá</th><th>Tồn kho</th><th>Trạng thái</th><th></th></tr></thead><tbody>
     ${products.map(p=>`<tr><td>${p.barcode}</td><td><strong>${esc(p.name)}</strong></td><td>${p.category}</td><td>${formatMoney(p.price)}</td><td>${p.stock<=p.min?`<span class="tag orange">Sắp hết · ${p.stock}</span>`:p.stock}</td><td><span class="tag ${p.status==='Đang bán'?'green':''}">${p.status}</span></td><td><div class="table-actions"><button onclick="openProductModal(${p.id})">Sửa</button><button onclick="openReceiptModal(${p.id})">Nhập hàng</button></div></td></tr>`).join('')}
     </tbody></table></div>
     <button class="primary-button" style="margin-top:14px" onclick="openProductModal()">Thêm sản phẩm</button>`;
