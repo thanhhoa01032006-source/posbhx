@@ -71,6 +71,7 @@ $user = $_SESSION['user'] ?? null;
     </main>
   </div>
   <div id="toastRoot" class="toast-root"></div>
-  <script src="assets/js/app.js?v=20"></script>
+  <script src="assets/js/api-config.js?v=1"></script>
+  <script src="assets/js/app.js?v=22"></script>
 </body>
 </html>

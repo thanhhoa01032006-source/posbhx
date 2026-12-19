@@ -110,29 +110,17 @@ function getProductImage(p){
 function formatMoney(n){return new Intl.NumberFormat('vi-VN').format(n)+' ₫'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]))}
 
+function configuredApiBaseUrl(){
+  return typeof window.BHX_API_BASE_URL==='string'?window.BHX_API_BASE_URL.trim().replace(/\/+$/,''):'';
+}
+function hasRemoteApi(){
+  return configuredApiBaseUrl()!=='';
+}
+function apiEndpoint(){
+  return hasRemoteApi()?configuredApiBaseUrl()+'/api':'api.php';
+}
 function usesStaticData(){
-  return typeof location!=='undefined'&&(location.protocol==='file:'||location.hostname.endsWith('.github.io'));
-}
-function readStaticEmployeeAccounts(){
-  try{
-    const accounts=JSON.parse(localStorage.getItem('bhxStaticEmployeeAccounts')||'[]');
-    return Array.isArray(accounts)?accounts:[];
-  }catch{return []}
-}
-async function hashStaticPassword(password,salt){
-  if(typeof crypto==='undefined'||!crypto.subtle)throw new Error('Trình duyệt hiện tại không hỗ trợ xác thực tài khoản demo.');
-  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
-  const digest=await crypto.subtle.deriveBits({
-    name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:150000,hash:'SHA-256'
-  },key,256);
-  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
-}
-async function authenticateStaticUser(username,password){
-  if(password==='Bhx@123'&&demoUsers[username])return demoUsers[username];
-  const account=readStaticEmployeeAccounts().find(item=>String(item.username||'').toLowerCase()===String(username).toLowerCase());
-  if(!account||await hashStaticPassword(password,account.passwordSalt)!==account.passwordHash)return null;
-  if(![1,2].includes(Number(account.status)))throw new Error('Tài khoản nhân viên hiện không được phép đăng nhập.');
-  return {id:Number(account.MaNV),username:account.username,name:account.TenNV,role:account.TenNhom};
+  return typeof location!=='undefined'&&(location.protocol==='file:'||(location.hostname.endsWith('.github.io')&&!hasRemoteApi()));
 }
 function startUserSession(user){
   document.getElementById('loginPage').classList.add('hidden');
@@ -162,6 +150,18 @@ function init(){
   });
   document.getElementById('logoutButton').addEventListener('click',logout);
   if(app && !app.classList.contains('hidden')) navigate(currentPage);
+  if(hasRemoteApi())restoreRemoteSession();
+}
+async function restoreRemoteSession(){
+  if(!sessionStorage.getItem('bhxApiToken'))return;
+  try{
+    const result=await apiPost('session');
+    startUserSession(result.user);
+  }catch(error){
+    sessionStorage.removeItem('bhxApiToken');
+    localStorage.removeItem('bhxCurrentUser');
+    document.getElementById('loginError').textContent=error.message;
+  }
 }
 
 async function login(e){
@@ -174,33 +174,31 @@ async function login(e){
     return;
   }
   if(usesStaticData()){
-    try{
-      const user=await authenticateStaticUser(username,password);
-      if(!user){document.getElementById('loginError').textContent='Tên đăng nhập hoặc mật khẩu không đúng.';return}
-      startUserSession(user);
-    }catch(error){document.getElementById('loginError').textContent=error.message}
+    if(password==='Bhx@123'&&demoUsers[username])startUserSession(demoUsers[username]);
+    else document.getElementById('loginError').textContent='Bản GitHub Pages chưa được kết nối Node API. Cần cấu hình API Railway để đăng nhập tài khoản MySQL.';
     return;
   }
   try{
-    const res=await fetch('api.php',{method:'POST',body:fd});
+    const res=await fetch(apiEndpoint(),{method:'POST',body:fd});
     const data=await res.json();
     if(!data.success){document.getElementById('loginError').textContent=data.message;return}
-    startUserSession(data.user);
-  }catch(err){
-    if(password==='Bhx@123'&&demoUsers[username]){
-      startUserSession(demoUsers[username]);
-      return;
+    if(hasRemoteApi()){
+      if(typeof data.token!=='string'||!data.token)throw new Error('Node API chưa trả về phiên đăng nhập hợp lệ.');
+      sessionStorage.setItem('bhxApiToken',data.token);
     }
-    document.getElementById('loginError').textContent='Tên đăng nhập hoặc mật khẩu không đúng.';
+    startUserSession(data.user);
+  }catch(error){
+    document.getElementById('loginError').textContent=error.message||'Không thể kết nối máy chủ đăng nhập.';
   }
 }
 async function logout(){
   try{
-    if(!usesStaticData()){
+    if(!usesStaticData()&&!hasRemoteApi()){
       const response=await fetch('api.php',{method:'POST',body:new URLSearchParams({action:'logout'})});
       const result=await response.json();
       if(!response.ok||result.success===false)throw new Error(result.message||'Không thể đăng xuất.');
     }
+    sessionStorage.removeItem('bhxApiToken');
     localStorage.removeItem('bhxCurrentUser');
     location.reload();
   }catch(error){toast(error.message,true)}
@@ -214,13 +212,16 @@ async function apiPost(action,data={}){
   }
   let response;
   try{
-    response=await fetch('api.php',{method:'POST',body:new URLSearchParams(payload),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+    const headers={'Content-Type':'application/x-www-form-urlencoded'};
+    const token=hasRemoteApi()?sessionStorage.getItem('bhxApiToken'):'';
+    if(token)headers.Authorization='Bearer '+token;
+    response=await fetch(apiEndpoint(),{method:'POST',body:new URLSearchParams(payload),headers});
   }catch(error){
-    return staticApiFallback(action,data);
+    throw new Error(hasRemoteApi()?'Không thể kết nối Node API/MySQL. Kiểm tra cấu hình URL và dịch vụ Railway.':'Không thể kết nối PHP/MySQL. Hãy kiểm tra WAMP và tải lại trang.');
   }
   let result;
   try{result=await response.json()}catch(error){
-    if(response.status===404)return staticApiFallback(action,data);
+    if(response.status===404)throw new Error(hasRemoteApi()?'Không tìm thấy Node API tại URL đã cấu hình.':'Không tìm thấy API PHP. Hãy kiểm tra cấu hình WAMP.');
     throw new Error('Máy chủ trả dữ liệu không hợp lệ.');
   }
   if(!response.ok||result.success===false)throw new Error(result.message||'Không thể thực hiện thao tác.');
@@ -234,9 +235,12 @@ async function uploadProductImage(productId,file){
   form.append('image',file);
   let response;
   try{
-    response=await fetch('api.php',{method:'POST',body:form});
+    const headers={};
+    const token=hasRemoteApi()?sessionStorage.getItem('bhxApiToken'):'';
+    if(token)headers.Authorization='Bearer '+token;
+    response=await fetch(apiEndpoint(),{method:'POST',body:form,headers});
   }catch(error){
-    throw new Error('Chưa thể tải ảnh lên máy chủ. Vui lòng dùng localhost/WAMP.');
+    throw new Error(hasRemoteApi()?'Không thể tải ảnh lên Node API. Kiểm tra dịch vụ Railway.':'Chưa thể tải ảnh lên máy chủ. Vui lòng dùng localhost/WAMP.');
   }
   let result;
   try{result=await response.json()}catch{throw new Error('Máy chủ trả dữ liệu hình ảnh không hợp lệ.')}
@@ -286,41 +290,10 @@ async function staticApiFallback(action,data={}){
     const baseItems=staticBaseEmployees.map((e,i)=>({
       MaNV:i+1,MaTK:i+1,TenNV:e[1],SDT:e[2],DiaChi:e[3]||'',TenNhom:e[4]||'',TenDangNhap:i===0?'quanly':i===1?'nhanvien':'',TenTrangThaiNV:e[5]||''
     }));
-    const accountItems=readStaticEmployeeAccounts().map(account=>({
-      MaNV:account.MaNV,MaTK:account.MaTK,TenNV:account.TenNV,SDT:account.SDT,DiaChi:account.DiaChi,
-      TenNhom:account.TenNhom,TenDangNhap:account.username,TenTrangThaiNV:account.TenTrangThaiNV
-    }));
-    return {success:true,items:[...baseItems,...accountItems]};
+    return {success:true,items:baseItems};
   }
   if(action==='employee_save'){
-    const name=String(data.name||'').trim();
-    const phone=String(data.phone||'').trim();
-    const username=String(data.username||'').trim();
-    const password=String(data.password||'');
-    const role=String(data.role||'Nhân viên bán hàng');
-    const status=Number(data.status||1);
-    const address=String(data.address||'').trim();
-    const accounts=readStaticEmployeeAccounts();
-    if(name.length<2||name.length>100)throw new Error('Họ tên nhân viên phải từ 2 đến 100 ký tự.');
-    if(!/^0[35789][0-9]{8}$/.test(phone))throw new Error('Số điện thoại di động Việt Nam không hợp lệ.');
-    if(address.length>200)throw new Error('Địa chỉ nhân viên không được quá 200 ký tự.');
-    if(!/^[a-zA-Z0-9_]{4,50}$/.test(username))throw new Error('Tên đăng nhập không hợp lệ.');
-    if(password.length<6||password.length>50||password.trim()!==password||/\s/.test(password))throw new Error('Mật khẩu không hợp lệ.');
-    if(!['Nhân viên bán hàng','Quản lý','Quản trị'].includes(role))throw new Error('Nhóm quyền không hợp lệ.');
-    if(![1,2,3,4].includes(status))throw new Error('Trạng thái nhân viên không hợp lệ.');
-    const normalizedUsername=username.toLowerCase();
-    if(['quantri','quanly','nhanvien'].includes(normalizedUsername)||accounts.some(account=>String(account.username||'').toLowerCase()===normalizedUsername))throw new Error('Tên đăng nhập đã tồn tại.');
-    if(staticBaseEmployees.some(employee=>employee[2]===phone)||accounts.some(account=>account.SDT===phone))throw new Error('Số điện thoại đã được sử dụng bởi nhân viên khác.');
-    const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
-    const employeeId=Math.max(staticBaseEmployees.length,...accounts.map(account=>Number(account.MaNV)||0))+1;
-    const accountId=Math.max(staticBaseEmployees.length,...accounts.map(account=>Number(account.MaTK)||0))+1;
-    const statusName=['Đang làm việc','Thử việc','Tạm nghỉ','Đã nghỉ việc'][status-1];
-    accounts.push({
-      MaNV:employeeId,MaTK:accountId,TenNV:name,SDT:phone,DiaChi:address,TenNhom:role,
-      TenTrangThaiNV:statusName,username,passwordSalt:salt,passwordHash:await hashStaticPassword(password,salt),status
-    });
-    localStorage.setItem('bhxStaticEmployeeAccounts',JSON.stringify(accounts));
-    return {success:true,id:employeeId};
+    throw new Error('Bản tĩnh chưa kết nối API nên không thể lưu tài khoản vào MySQL. Cấu hình Node API trên Railway để dùng chức năng này.');
   }
   if(action==='receipt'){
     const productId=Number(data.product_id);
@@ -453,11 +426,13 @@ async function loadDatabaseData(){
   try{
     const savedStaticProducts=JSON.parse(localStorage.getItem('bhxStaticProducts')||'null');
     if(Array.isArray(savedStaticProducts)&&savedStaticProducts.length)products=savedStaticProducts.map(p=>({...p}));
+    const currentUser=JSON.parse(localStorage.getItem('bhxCurrentUser')||'{}');
+    const isSalesStaff=currentUser.role==='Nhân viên bán hàng';
     const [productResult,categoryResult,promotionResult,employeeResult]=await Promise.all([
-      apiPost('products').catch(()=>({success:true,items:[]})),
-      apiPost('categories').catch(()=>({success:true,items:[]})),
-      apiPost('promotions').catch(()=>({success:true,items:[]})),
-      apiPost('employees').catch(()=>({success:true,items:[]}))
+      apiPost('products'),
+      isSalesStaff?Promise.resolve({success:true,items:[]}):apiPost('categories'),
+      apiPost('promotions'),
+      isSalesStaff?Promise.resolve({success:true,items:[]}):apiPost('employees')
     ]);
     if(productResult.items){
       products=productResult.items.map(p=>({
