@@ -51,12 +51,10 @@ function getSavedProductImages(){
   try{return JSON.parse(localStorage.getItem('bhxProductImages')||'{}')}catch{return {}}
 }
 function saveProductImage(barcode,dataUrl){
-  const images=getSavedProductImages();
-  images[barcode]=dataUrl;
-  localStorage.setItem('bhxProductImages',JSON.stringify(images));
+  // Ảnh sản phẩm được lưu trong MySQL; không dùng LocalStorage làm nguồn dữ liệu.
 }
 function getProductImage(p){
-  return p.image||getSavedProductImages()[p.barcode]||'';
+  return typeof p.image==='string'&&p.image.startsWith('data:image/')?p.image:'';
 }
 
 function formatMoney(n){return new Intl.NumberFormat('vi-VN').format(n)+' ₫'}
@@ -317,7 +315,7 @@ function drawProducts(q=''){
   const list=products.filter(p=>p.name.toLowerCase().includes(term)||p.barcode.includes(term));
   document.getElementById('productGrid').innerHTML=list.length?list.map(p=>`
     <article class="product-card ${p.stock<=0?'out':''}" data-id="${p.id}">
-      ${getProductImage(p)?`<img class="product-image" src="${esc(getProductImage(p))}" alt="${esc(p.name)}">`:`<div class="product-icon">${esc(p.name.charAt(0))}</div>`}<h3>${esc(p.name)}</h3>
+      ${getProductImage(p)?`<img class="product-image" src="${getProductImage(p)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="product-icon">${esc(p.name.charAt(0))}</div>`}<h3>${esc(p.name)}</h3>
       <div class="price">${formatMoney(p.price)}</div>
       <div class="stock">${p.stock>0?'Tồn: '+p.stock+' '+p.unit:'Hết hàng'} ${p.stock<=p.min&&p.stock>0?'· Sắp hết':''}</div>
     </article>`).join(''):`<div class="empty-state">Không tìm thấy sản phẩm</div>`;
@@ -462,7 +460,7 @@ function openProductModal(id){
       <div class="field full">
         <label>Hình ảnh sản phẩm do người dùng tải lên</label>
         <input id="mpImage" type="file" accept="image/png,image/jpeg,image/webp">
-        <div id="mpImagePreview" class="image-preview">${getProductImage(p)?`<img src="${esc(getProductImage(p))}" alt="Ảnh sản phẩm">`:''}</div>
+        <div id="mpImagePreview" class="image-preview">${getProductImage(p)?`<img src="${getProductImage(p)}" alt="Ảnh sản phẩm">`:''}</div>
       </div>
     </div>`,
     ()=>{
