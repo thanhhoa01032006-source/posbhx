@@ -30,7 +30,7 @@ $user = $_SESSION['user'] ?? null;
       </label>
       <label>Mật khẩu
         <div class="password-wrap">
-          <input id="password" name="password" type="password" value="123456" autocomplete="current-password" required>
+          <input id="password" name="password" type="password" minlength="6" maxlength="50" value="Bhx@123" autocomplete="current-password" required>
           <button type="button" id="togglePassword" class="icon-button" aria-label="Hiện mật khẩu">
             <svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
@@ -38,7 +38,7 @@ $user = $_SESSION['user'] ?? null;
       </label>
       <p id="loginError" class="form-error" role="alert"></p>
       <button class="primary-button login-button" type="submit">Đăng nhập</button>
-      <div class="demo-hint">Demo: <b>quantri</b> / <b>123456</b> hoặc <b>quanly</b> / <b>123456</b> hoặc <b>nhanvien</b> / <b>123456</b></div>
+      <div class="demo-hint">Demo: <b>quantri</b>, <b>quanly</b> hoặc <b>nhanvien</b> / <b>Bhx@123</b></div>
     </form>
   </div>
 

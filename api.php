@@ -53,8 +53,8 @@ if($action==='login'){
     if(!$pdo)json_response(['success'=>false,'message'=>'Không thể kết nối cơ sở dữ liệu MySQL.'],500);
     $username=trim((string)($input['username']??''));
     $password=(string)($input['password']??'');
-    if(!preg_match('/^[a-zA-Z0-9_]{4,50}$/',$username)||$password===''){
-        json_response(['success'=>false,'message'=>'Tên đăng nhập hoặc mật khẩu không hợp lệ.'],400);
+    if(!preg_match('/^[a-zA-Z0-9_]{4,50}$/',$username)||strlen($password)<6||strlen($password)>50||trim($password)!==$password||str_contains($password,' ')){
+        json_response(['success'=>false,'message'=>'Tên đăng nhập hoặc mật khẩu không đúng.'],401);
     }
     $stmt=$pdo->prepare('SELECT MatKhau FROM TAI_KHOAN WHERE TenDangNhap=?');
     $stmt->execute([$username]);

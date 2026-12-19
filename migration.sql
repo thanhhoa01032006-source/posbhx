@@ -55,9 +55,9 @@ INSERT IGNORE INTO NHAN_VIEN
 (4,'Quản trị hệ thống','0900000000','2026-01-01',1,1);
 
 INSERT IGNORE INTO TAI_KHOAN (TenDangNhap,MatKhau,FK_MaNV) VALUES
-('quanly','$2y$12$qYUnfy2GzztsBw1DGa2YOevZ0RPdJvsWp6vs8e1aUz3s0vTW1JSQy',1),
-('nhanvien','$2y$12$qYUnfy2GzztsBw1DGa2YOevZ0RPdJvsWp6vs8e1aUz3s0vTW1JSQy',2),
-('quantri','$2y$12$qYUnfy2GzztsBw1DGa2YOevZ0RPdJvsWp6vs8e1aUz3s0vTW1JSQy',4);
+('quanly','$2y$12$7ARcdAzbwtuhPr1abfgVquZ8QbbjgwGCwoyB0ACmFX8UY6emCobkC',1),
+('nhanvien','$2y$12$7ARcdAzbwtuhPr1abfgVquZ8QbbjgwGCwoyB0ACmFX8UY6emCobkC',2),
+('quantri','$2y$12$7ARcdAzbwtuhPr1abfgVquZ8QbbjgwGCwoyB0ACmFX8UY6emCobkC',4);
 
 INSERT IGNORE INTO CHI_TIET_NHOM_USER (FK_MaTK,FK_MaNhom)
 SELECT MaTK,1 FROM TAI_KHOAN WHERE TenDangNhap='nhanvien';

@@ -92,6 +92,10 @@ async function login(e){
   const fd=new FormData(e.target); fd.append('action','login');
   const username=fd.get('username');
   const password=fd.get('password');
+  if(typeof password==='string'&&(password.length<6||password.length>50||password.trim()!==password||/\s/.test(password))){
+    document.getElementById('loginError').textContent='Tên đăng nhập hoặc mật khẩu không đúng.';
+    return;
+  }
   const demoUsers={
     quantri:{id:0,username:'quantri',name:'Quản trị hệ thống',role:'Quản trị'},
     quanly:{id:1,username:'quanly',name:'Nguyễn Minh Quản',role:'Quản lý'},
@@ -110,7 +114,7 @@ async function login(e){
     renderNav(data.user);navigate('pos');
     loadDatabaseData();
   }catch(err){
-    if(password==='123456'&&demoUsers[username]){
+    if(password==='Bhx@123'&&demoUsers[username]){
       const user=demoUsers[username];
       document.getElementById('loginPage').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
