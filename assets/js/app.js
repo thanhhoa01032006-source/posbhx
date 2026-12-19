@@ -12,7 +12,7 @@ const icons = {
 const navItems = [
   ['pos','Bán hàng','pos'],['products','Sản phẩm','products'],['categories','Danh mục','categories'],
   ['promotions','Khuyến mãi','promo'],['employees','Nhân viên','employees'],['invoices','Hóa đơn','invoices'],
-  ['reports','Báo cáo & Tổng kết ca','report'],['permissions','Phân quyền','employees']
+  ['reports','Báo cáo','report'],['permissions','Phân quyền','employees']
 ];
 let products = [
   {id:1,barcode:'8935000001001',name:'Gạo ST25 5kg',category:'Gạo & thực phẩm khô',price:145000,stock:32,min:10,unit:'túi',status:'Đang bán',image:'assets/images/8935000001001.webp'},
@@ -680,11 +680,6 @@ function viewInvoice(id){
 }
 function renderReports(){
   document.getElementById('pageContent').innerHTML=`
-    <div class="report-tabs">
-      <button class="report-tab active" data-target="reportSection">Báo cáo doanh thu</button>
-      <button class="report-tab" data-target="shiftSection">Tổng kết ca theo nhân viên</button>
-    </div>
-    <div id="reportSection" class="report-section">
     <div class="toolbar">
       <div class="form-grid" style="width:auto;grid-template-columns:150px 150px">
         <div class="field"><label>Từ ngày</label><input id="reportFrom" type="date" value="2026-12-13"></div>
@@ -698,22 +693,11 @@ function renderReports(){
     </div>
     <div id="reportResult">
       ${reportTable()}
-    </div>
-    </div>
-    <div id="shiftSection" class="report-section hidden"></div>`;
+    </div>`;
   document.getElementById('viewReportButton').addEventListener('click', viewReport);
   document.getElementById('exportExcelButton').addEventListener('click', exportReportExcel);
   document.getElementById('exportPdfButton').addEventListener('click', exportReportPdf);
-  document.querySelectorAll('.report-tab').forEach(tab=>{
-    tab.addEventListener('click',()=>{
-      document.querySelectorAll('.report-tab').forEach(item=>item.classList.remove('active'));
-      tab.classList.add('active');
-      document.querySelectorAll('.report-section').forEach(section=>section.classList.add('hidden'));
-      document.getElementById(tab.dataset.target).classList.remove('hidden');
-    });
-  });
   viewReport();
-  renderShift('shiftSection');
 }
 
 function reportTable(summary=reportState.summary,payments=reportState.payments){
