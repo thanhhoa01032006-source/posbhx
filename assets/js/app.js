@@ -490,8 +490,7 @@ function openProductModal(id){
         const imageInput=document.getElementById('mpImage');
         if(savedId&&imageInput?.files?.[0]){
           try{
-            const uploaded=await uploadProductImage(savedId,imageInput.files[0]);
-            saveProductImage(barcode,uploaded.image);
+            await uploadProductImage(savedId,imageInput.files[0]);
             toast(id?'Đã cập nhật sản phẩm và hình ảnh':'Đã thêm sản phẩm và hình ảnh');
           }catch(error){
             toast(error.message,true);

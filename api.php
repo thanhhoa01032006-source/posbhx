@@ -120,39 +120,33 @@ if($action==='product_image'){
     $product=$stmt->fetch();
     if(!$product)json_response(['success'=>false,'message'=>'Không tìm thấy sản phẩm.'],404);
 
-    $extension=$allowedTypes[$mime];
-    $safeBarcode=preg_replace('/[^0-9]/','',(string)$product['Barcode']);
-    $filename=$safeBarcode.'-'.date('YmdHis').'-'.bin2hex(random_bytes(4)).'.'.$extension;
-    $targetDir=__DIR__.DIRECTORY_SEPARATOR.'images';
-    if(!is_dir($targetDir)&&!mkdir($targetDir,0775,true)){
-        json_response(['success'=>false,'message'=>'Không thể tạo thư mục lưu hình ảnh.'],500);
-    }
-    $target=$targetDir.DIRECTORY_SEPARATOR.$filename;
-    if(!move_uploaded_file($file['tmp_name'],$target)){
-        json_response(['success'=>false,'message'=>'Không thể lưu hình ảnh lên máy chủ.'],500);
-    }
-    $relativePath='images/'.$filename;
-    $stmt=$pdo->prepare('UPDATE SAN_PHAM SET HinhAnh=?,NgayCapNhatTon=NOW() WHERE MaSP=?');
-    $stmt->execute([$relativePath,$productId]);
-
-    if(!empty($product['HinhAnh'])){
-        $old=__DIR__.DIRECTORY_SEPARATOR.str_replace('/',DIRECTORY_SEPARATOR,(string)$product['HinhAnh']);
-        if(str_starts_with(realpath($old) ?: '', realpath($targetDir) ?: '')&&is_file($old)){
-            @unlink($old);
-        }
-    }
-    json_response(['success'=>true,'image'=>$relativePath]);
+    $blob=file_get_contents($file['tmp_name']);
+    if($blob===false)json_response(['success'=>false,'message'=>'Không thể đọc dữ liệu hình ảnh.'],500);
+    $stmt=$pdo->prepare('UPDATE SAN_PHAM SET HinhAnh=?,LoaiHinhAnh=?,NgayCapNhatTon=NOW() WHERE MaSP=?');
+    $stmt->bindParam(1,$blob,PDO::PARAM_LOB);
+    $stmt->bindValue(2,$mime);
+    $stmt->bindValue(3,$productId,PDO::PARAM_INT);
+    $stmt->execute();
+    json_response(['success'=>true,'image'=>'data:image updated in database']);
 }
 
 if($action==='products'){
     $stmt=$pdo->query('SELECT sp.MaSP,sp.TenSP,sp.Barcode,sp.FK_MaDanhMuc,dm.TenDanhMuc,
                               sp.FK_MaTrangThaiSP,tt.TenTrangThaiSP,sp.GiaBan,sp.DonViTinh,
-                              sp.HinhAnh,sp.SoLuongTon,sp.MucTonToiThieu,sp.HanSuDung
+                              sp.HinhAnh,sp.LoaiHinhAnh,sp.SoLuongTon,sp.MucTonToiThieu,sp.HanSuDung
                        FROM SAN_PHAM sp
                        JOIN DANH_MUC_SP dm ON dm.MaDanhMuc=sp.FK_MaDanhMuc
                        JOIN TRANG_THAI_SP tt ON tt.MaTrangThaiSP=sp.FK_MaTrangThaiSP
                        ORDER BY sp.MaSP');
-    json_response(['success'=>true,'items'=>$stmt->fetchAll()]);
+    $items=$stmt->fetchAll();
+    foreach($items as &$item){
+        if(!empty($item['HinhAnh'])){
+            $mime=$item['LoaiHinhAnh']?:'image/jpeg';
+            $item['HinhAnh']='data:'.$mime.';base64,'.base64_encode($item['HinhAnh']);
+        }
+    }
+    unset($item);
+    json_response(['success'=>true,'items'=>$items]);
 }
 
 if($action==='product_save'){
@@ -171,11 +165,11 @@ if($action==='product_save'){
     if(mb_strlen($unit)<1||mb_strlen($unit)>20)json_response(['success'=>false,'message'=>'Đơn vị tính không hợp lệ.'],422);
     try{
         if($id>0){
-            $stmt=$pdo->prepare('UPDATE SAN_PHAM SET TenSP=?,Barcode=?,FK_MaDanhMuc=?,FK_MaTrangThaiSP=?,GiaBan=?,DonViTinh=?,HinhAnh=?,NgayCapNhatTon=NOW() WHERE MaSP=?');
-            $stmt->execute([$name,$barcode,$category,$status,$price,$unit,$image,$id]);
+            $stmt=$pdo->prepare('UPDATE SAN_PHAM SET TenSP=?,Barcode=?,FK_MaDanhMuc=?,FK_MaTrangThaiSP=?,GiaBan=?,DonViTinh=?,NgayCapNhatTon=NOW() WHERE MaSP=?');
+            $stmt->execute([$name,$barcode,$category,$status,$price,$unit,$id]);
         }else{
-            $stmt=$pdo->prepare('INSERT INTO SAN_PHAM(TenSP,Barcode,FK_MaDanhMuc,FK_MaTrangThaiSP,GiaBan,DonViTinh,HinhAnh,SoLuongTon,NgayCapNhatTon,MucTonToiThieu) VALUES(?,?,?,?,?,?,?,0,NOW(),0)');
-            $stmt->execute([$name,$barcode,$category,$status,$price,$unit,$image]);
+            $stmt=$pdo->prepare('INSERT INTO SAN_PHAM(TenSP,Barcode,FK_MaDanhMuc,FK_MaTrangThaiSP,GiaBan,DonViTinh,HinhAnh,LoaiHinhAnh,SoLuongTon,NgayCapNhatTon,MucTonToiThieu) VALUES(?,?,?,?,?,?,NULL,NULL,0,NOW(),0)');
+            $stmt->execute([$name,$barcode,$category,$status,$price,$unit]);
             $id=(int)$pdo->lastInsertId();
         }
         json_response(['success'=>true,'id'=>$id]);

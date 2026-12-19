@@ -1,6 +1,11 @@
 USE bhx_pos;
 
-ALTER TABLE SAN_PHAM MODIFY HinhAnh VARCHAR(255);
+ALTER TABLE SAN_PHAM MODIFY HinhAnh MEDIUMBLOB;
+SET @column_exists=(SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='bhx_pos' AND TABLE_NAME='SAN_PHAM' AND COLUMN_NAME='LoaiHinhAnh');
+SET @sql=IF(@column_exists=0,'ALTER TABLE SAN_PHAM ADD COLUMN LoaiHinhAnh VARCHAR(20) AFTER HinhAnh','SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 UPDATE SAN_PHAM SET HinhAnh=CASE MaSP
   WHEN 1 THEN 'images/gao-thom-dac-san-me-gao-st25-tui-5kg.jpg'
