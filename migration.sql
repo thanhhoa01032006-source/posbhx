@@ -1,0 +1,65 @@
+USE bhx_pos;
+
+ALTER TABLE SAN_PHAM MODIFY HinhAnh VARCHAR(255);
+
+INSERT INTO NHOM_NGUOI_DUNG (MaNhom, TenNhom)
+VALUES (3,'Quản trị')
+ON DUPLICATE KEY UPDATE TenNhom=VALUES(TenNhom);
+
+INSERT INTO CHUC_NANG (MaChucNang, TenChucNang) VALUES
+(1,'Bán hàng'),(2,'Sản phẩm'),(3,'Danh mục'),(4,'Khuyến mãi'),
+(5,'Nhân viên'),(6,'Hóa đơn'),(7,'Báo cáo'),(8,'Tổng kết ca'),
+(9,'Phân quyền')
+ON DUPLICATE KEY UPDATE TenChucNang=VALUES(TenChucNang);
+
+INSERT INTO CHI_TIET_NHOM_CHUC_NANG (FK_MaNhom, FK_MaChucNang)
+SELECT 1, MaChucNang FROM CHUC_NANG
+WHERE MaChucNang IN (1,6,8)
+ON DUPLICATE KEY UPDATE FK_MaChucNang=VALUES(FK_MaChucNang);
+
+INSERT INTO CHI_TIET_NHOM_CHUC_NANG (FK_MaNhom, FK_MaChucNang)
+SELECT 2, MaChucNang FROM CHUC_NANG
+WHERE MaChucNang IN (1,2,3,4,5,6,7,8)
+ON DUPLICATE KEY UPDATE FK_MaChucNang=VALUES(FK_MaChucNang);
+
+INSERT INTO CHI_TIET_NHOM_CHUC_NANG (FK_MaNhom, FK_MaChucNang)
+SELECT 3, MaChucNang FROM CHUC_NANG
+ON DUPLICATE KEY UPDATE FK_MaChucNang=VALUES(FK_MaChucNang);
+
+INSERT IGNORE INTO DANH_MUC_SP (MaDanhMuc, TenDanhMuc) VALUES
+(1,'Gạo & thực phẩm khô'),(2,'Nước giải khát'),(3,'Trứng & thịt'),
+(4,'Sữa'),(5,'Mì & ăn liền'),(6,'Gia vị'),(7,'Bánh & bơ sữa'),(8,'Rau củ quả');
+
+INSERT IGNORE INTO NHAN_VIEN
+(MaNV,TenNV,SDT,NgayVaoLam,FK_MaDonVi,FK_MaTrangThaiNV) VALUES
+(1,'Nguyễn Minh Quản','0901111111','2026-01-01',1,1),
+(2,'Trần Thu Hằng','0902222222','2026-01-01',1,1),
+(3,'Lê Quốc Bảo','0903333333','2026-06-01',1,2),
+(4,'Quản trị hệ thống','0900000000','2026-01-01',1,1);
+
+INSERT IGNORE INTO TAI_KHOAN (TenDangNhap,MatKhau,FK_MaNV) VALUES
+('quanly','$2y$12$qYUnfy2GzztsBw1DGa2YOevZ0RPdJvsWp6vs8e1aUz3s0vTW1JSQy',1),
+('nhanvien','$2y$12$qYUnfy2GzztsBw1DGa2YOevZ0RPdJvsWp6vs8e1aUz3s0vTW1JSQy',2),
+('quantri','$2y$12$qYUnfy2GzztsBw1DGa2YOevZ0RPdJvsWp6vs8e1aUz3s0vTW1JSQy',4);
+
+INSERT IGNORE INTO CHI_TIET_NHOM_USER (FK_MaTK,FK_MaNhom)
+SELECT MaTK,1 FROM TAI_KHOAN WHERE TenDangNhap='nhanvien';
+
+INSERT IGNORE INTO CHI_TIET_NHOM_USER (FK_MaTK,FK_MaNhom)
+SELECT MaTK,2 FROM TAI_KHOAN WHERE TenDangNhap='quanly';
+
+INSERT IGNORE INTO CHI_TIET_NHOM_USER (FK_MaTK,FK_MaNhom)
+SELECT MaTK,3 FROM TAI_KHOAN WHERE TenDangNhap='quantri';
+
+INSERT IGNORE INTO SAN_PHAM
+(MaSP,TenSP,Barcode,FK_MaDanhMuc,FK_MaTrangThaiSP,GiaBan,DonViTinh,HinhAnh,SoLuongTon,NgayCapNhatTon,MucTonToiThieu,HanSuDung) VALUES
+(1,'Gạo ST25 5kg','8935000001001',1,1,145000,'túi','',32,NOW(),10,NULL),
+(2,'Nước suối Aquafina 1.5L','8935000001002',2,1,12000,'chai','',18,NOW(),20,NULL),
+(3,'Trứng gà hộp 10 quả','8935000001003',3,1,38000,'hộp','',45,NOW(),15,NULL),
+(4,'Sữa tươi Vinamilk 1L','8935000001004',4,1,35000,'hộp','',8,NOW(),12,NULL),
+(5,'Mì Hảo Hảo tôm chua cay','8935000001005',5,1,4500,'gói','',120,NOW(),30,NULL),
+(6,'Dầu ăn Neptune 1L','8935000001006',6,1,62000,'chai','',14,NOW(),8,NULL),
+(7,'Coca-Cola lon 330ml','8935000001007',2,1,10000,'lon','',0,NOW(),20,NULL),
+(8,'Bánh mì gối 350g','8935000001008',7,1,28000,'gói','',22,NOW(),10,NULL),
+(9,'Rau cải xanh 500g','8935000001009',8,1,18000,'gói','',5,NOW(),8,NULL);
+
