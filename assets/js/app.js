@@ -171,7 +171,7 @@ async function logout(){
 async function apiPost(action,data={}){
   const payload={action,...data};
   if(data.cart)payload.cart=JSON.stringify(data.cart);
-  if(typeof location!=='undefined'&&location.protocol==='file:'){
+  if(typeof location!=='undefined'&&(location.protocol==='file:'||location.hostname.endsWith('.github.io'))){
     return staticApiFallback(action,data);
   }
   let response;
