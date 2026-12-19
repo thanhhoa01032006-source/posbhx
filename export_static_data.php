@@ -12,31 +12,29 @@ $days=[
 
 $reports=[];
 $shifts=[];
-$invoiceStmt=$pdo->prepare('SELECT hd.SoHD,hd.NgayLap,COALESCE(kh.TenKH,\'Khách vãng lai\') TenKH,
-        COALESCE(kh.SDT,\'\') SDT,nv.TenNV,pt.TenPhuongThuc,tt.TenTrangThaiHD,hd.TongThanhToan,
+$invoiceStmt=$pdo->query('SELECT hd.SoHD,hd.NgayLap,COALESCE(kh.TenKH,\'Khách vãng lai\') TenKH,
+        COALESCE(kh.SDT,\'\') SDT,nv.TenNV,pt.TenPhuongThuc,tt.TenTrangThaiHD,
+        hd.TongTienHang,hd.TienGiamHoaDon,hd.TongThanhToan,
         FLOOR(hd.TongThanhToan/100) AS DiemTichLuy
     FROM HOA_DON hd
     JOIN NHAN_VIEN nv ON nv.MaNV=hd.FK_MaNV
     JOIN PHUONG_THUC_THANH_TOAN pt ON pt.MaPhuongThuc=hd.FK_MaPhuongThuc
     JOIN TRANG_THAI_HOA_DON tt ON tt.MaTrangThaiHD=hd.FK_MaTrangThaiHD
     LEFT JOIN KHACH_HANG kh ON kh.MaKH=hd.FK_MaKH
-    WHERE DATE(hd.NgayLap)=?
     ORDER BY hd.NgayLap DESC');
 
+$detailStmt=$pdo->prepare('SELECT sp.TenSP,ct.SoLuong,ct.DonGia,(ct.SoLuong*ct.DonGia) AS TienHang,ct.TienGiam,ct.ThanhTien
+    FROM CHI_TIET_HOA_DON ct JOIN SAN_PHAM sp ON sp.MaSP=ct.FK_MaSP
+    WHERE ct.FK_SoHD=? ORDER BY sp.TenSP');
 $invoiceMap=[];
-foreach($days as $day){
-    $invoiceStmt->execute([$day]);
-    $invoices=$invoiceStmt->fetchAll();
-    $detailStmt=$pdo->prepare('SELECT sp.TenSP,ct.SoLuong,ct.DonGia,ct.TienGiam,ct.ThanhTien
-        FROM CHI_TIET_HOA_DON ct JOIN SAN_PHAM sp ON sp.MaSP=ct.FK_MaSP
-        WHERE ct.FK_SoHD=? ORDER BY sp.TenSP');
-    foreach($invoices as &$invoice){
-        $detailStmt->execute([(int)$invoice['SoHD']]);
-        $invoice['ChiTiet']=$detailStmt->fetchAll();
-    }
-    unset($invoice);
-    $invoiceMap[$day]=$invoices;
+$invoices=$invoiceStmt->fetchAll();
+foreach($invoices as &$invoice){
+    $detailStmt->execute([(int)$invoice['SoHD']]);
+    $invoice['ChiTiet']=$detailStmt->fetchAll();
+    $day=substr((string)$invoice['NgayLap'],0,10);
+    $invoiceMap[$day][]=$invoice;
 }
+unset($invoice);
 
 foreach($days as $day){
     $summaryStmt=$pdo->prepare('SELECT COUNT(*) invoiceCount,COALESCE(SUM(TongThanhToan),0) revenue FROM HOA_DON WHERE FK_MaTrangThaiHD=1 AND DATE(NgayLap)=?');

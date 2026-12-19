@@ -38,8 +38,8 @@ let categories = [
 ];
 let categoryRows=[];
 let promotions = [
-  ['KM001','Giảm giá nước giải khát','Giảm theo sản phẩm','10%', '01/07/2026','31/07/2026','Đang hiệu lực'],
-  ['KM002','Mua từ 500 nghìn','Giảm theo hóa đơn','5%', '01/07/2026','31/07/2026','Đang hiệu lực']
+  ['KM001','Giảm giá nước giải khát','Giảm theo sản phẩm','10%', '01/12/2026','31/12/2026','Đang hiệu lực',0,1,[2],['Nước giải khát'],'2026-12-01','2026-12-31'],
+  ['KM002','Mua từ 500 nghìn','Giảm theo hóa đơn','5%', '01/12/2026','31/12/2026','Đang hiệu lực',500000,2,[],[],'2026-12-01','2026-12-31']
 ];
 let employees = [
   ['NV001','Nguyễn Minh Quản','0901111111','72 Vạn Kiếp, Bình Thạnh, TP.HCM','Quản lý','Đang làm việc'],
@@ -177,9 +177,11 @@ async function apiPost(action,data={}){
   }catch(error){
     return staticApiFallback(action,data);
   }
-  if(!response.ok)return staticApiFallback(action,data);
   let result;
-  try{result=await response.json()}catch{throw new Error('Máy chủ trả dữ liệu không hợp lệ.')}
+  try{result=await response.json()}catch(error){
+    if(response.status===404)return staticApiFallback(action,data);
+    throw new Error('Máy chủ trả dữ liệu không hợp lệ.');
+  }
   if(!response.ok||result.success===false)throw new Error(result.message||'Không thể thực hiện thao tác.');
   return result;
 }
@@ -222,7 +224,7 @@ function staticApiFallback(action,data={}){
     let savedStock={};
     try{savedStock=JSON.parse(localStorage.getItem('bhxStaticStock')||'{}')}catch{savedStock={}}
     return {success:true,items:products.map(p=>({
-      MaSP:p.id,TenSP:p.name,Barcode:p.barcode,FK_MaDanhMuc:1,TenDanhMuc:p.category,
+      MaSP:p.id,TenSP:p.name,Barcode:p.barcode,FK_MaDanhMuc:Math.max(1,categories.indexOf(p.category)+1),TenDanhMuc:p.category,
       FK_MaTrangThaiSP:p.status==='Đang bán'?1:2,TenTrangThaiSP:p.status,GiaBan:String(p.price),
       DonViTinh:p.unit,HinhAnh:p.image||staticProductImage(p.id),SoLuongTon:Number(savedStock[p.id]??p.stock),MucTonToiThieu:p.min,HanSuDung:p.expiry||null
     }))};
@@ -232,8 +234,9 @@ function staticApiFallback(action,data={}){
   }
   if(action==='promotions'){
     return {success:true,items:promotions.map((p,i)=>({
-      MaKM:i+1,TenKM:p[1],TenLoaiKM:p[2],PhanTramGiam:p[3].replace('%',''),
-      GiaTriDonToiThieu:500000,NgayBD:'2026-12-01',NgayKT:'2026-12-31'
+      MaKM:Number(p[8]||i+1),TenKM:p[1],TenLoaiKM:p[2],PhanTramGiam:String(p[3]).replace('%',''),
+      GiaTriDonToiThieu:Number(p[7]||0),NgayBD:p[11]||'2026-12-01',NgayKT:p[12]||'2026-12-31',
+      DanhMuc:(p[9]||[]).map((id,index)=>({MaDanhMuc:id,TenDanhMuc:(p[10]||[])[index]||''}))
     }))};
   }
   if(action==='employees'){
@@ -262,21 +265,24 @@ function staticApiFallback(action,data={}){
     let cartItems=[];
     try{cartItems=typeof data.cart==='string'?JSON.parse(data.cart):Array.isArray(data.cart)?data.cart:[];}catch{cartItems=[]}
     if(!cartItems.length)return {success:false,message:'Hóa đơn không thể thanh toán khi giỏ hàng trống.'};
-    let subtotal=0;
+    const promotion=promotions.map(normalizePromotion).find(p=>p.id===Number(data.promotion_id||0))||null;
+    const eligibility=promotionEligibility(promotion,cartItems);
+    if(!eligibility.eligible)throw new Error(`Không thể áp dụng: ${eligibility.message}`);
+    for(const line of cartItems){
+      const p=products.find(item=>item.id===Number(line.id));
+      if(!p)throw new Error('Sản phẩm không tồn tại.');
+      if(Number(line.qty||0)>p.stock)throw new Error('Số lượng mua vượt tồn kho.');
+    }
+    const totals=cartTotals(cartItems,promotion);
     cartItems.forEach(line=>{
       const p=products.find(item=>item.id===Number(line.id));
-      if(p){
-        const qty=Number(line.qty||0);
-        if(qty>p.stock)throw new Error('Số lượng mua vượt tồn kho.');
-        p.stock=Math.max(0,p.stock-qty);
-        subtotal+=Number(p.price)*qty;
-      }
+      p.stock=Math.max(0,p.stock-Number(line.qty||0));
     });
     const stockMap={};
     products.forEach(p=>stockMap[p.id]=p.stock);
     localStorage.setItem('bhxStaticStock',JSON.stringify(stockMap));
-    const invoiceDiscount=subtotal>=500000?Math.floor(subtotal*0.05):0;
-    const total=subtotal-invoiceDiscount;
+    const invoiceDiscount=totals.invoiceDiscount;
+    const total=totals.total;
     const points=Math.floor(total/100);
     const invoiceId=1000+(Number(localStorage.getItem('bhxStaticInvoiceCount')||0))+1;
     localStorage.setItem('bhxStaticInvoiceCount',String(Number(localStorage.getItem('bhxStaticInvoiceCount')||0)+1));
@@ -286,13 +292,14 @@ function staticApiFallback(action,data={}){
     localStorage.setItem('bhxStaticCustomers',JSON.stringify(staticCustomers));
     const paymentName=data.payment==1?'Tiền mặt':data.payment==2?'Ví điện tử':'Thẻ ngân hàng';
     const localInvoices=JSON.parse(localStorage.getItem('bhxStaticInvoices')||'[]');
-    const details=cartItems.map(line=>{
+    const details=cartItems.map((line,index)=>{
       const product=products.find(p=>p.id===Number(line.id));
       const qty=Number(line.qty||0);
       const price=Number(product?.price||0);
-      return {TenSP:product?.name||'Sản phẩm',SoLuong:qty,DonGia:price,TienGiam:0,ThanhTien:price*qty};
+      const discount=totals.lineDiscounts[index]||0;
+      return {TenSP:product?.name||'Sản phẩm',SoLuong:qty,DonGia:price,TienHang:price*qty,TienGiam:discount,ThanhTien:price*qty-discount};
     });
-    localInvoices.unshift({SoHD:invoiceId,NgayLap:new Date().toISOString().slice(0,19).replace('T',' '),TenKH:customer?.TenKH||'Khách vãng lai',SDT:customer?.SDT||'',TenNV:'Trần Thu Hằng',TenPhuongThuc:paymentName,TenTrangThaiHD:'Đã thanh toán',TongThanhToan:total,DiemTichLuy:points,ChiTiet:details});
+    localInvoices.unshift({SoHD:invoiceId,NgayLap:new Date().toISOString().slice(0,19).replace('T',' '),TenKH:customer?.TenKH||'Khách vãng lai',SDT:customer?.SDT||'',TenNV:'Trần Thu Hằng',TenPhuongThuc:paymentName,TenTrangThaiHD:'Đã thanh toán',TongTienHang:totals.subtotal-totals.productDiscount,TienGiamHoaDon:invoiceDiscount,TongThanhToan:total,DiemTichLuy:points,ChiTiet:details});
     localStorage.setItem('bhxStaticInvoices',JSON.stringify(localInvoices));
     return {success:true,invoice_id:invoiceId,total,points};
   }
@@ -300,11 +307,13 @@ function staticApiFallback(action,data={}){
     const staticData=window.STATIC_DEMO_DATA;
     const localInvoices=JSON.parse(localStorage.getItem('bhxStaticInvoices')||'[]');
     if(staticData){
-      const items=[];
-      (staticData.days||[]).slice().reverse().forEach(day=>{
-        (staticData.invoices?.[day]||[]).forEach(invoice=>items.push(invoice));
+      const allSnapshotInvoices=Object.values(staticData.invoices||{}).flat();
+      const invoicesById=new Map();
+      [...allSnapshotInvoices,...localInvoices].forEach(invoice=>{
+        invoicesById.set(String(invoice.SoHD),invoice);
       });
-      return {success:true,items:[...localInvoices,...items].slice(0,335+localInvoices.length)};
+      const items=[...invoicesById.values()].sort((a,b)=>new Date(b.NgayLap)-new Date(a.NgayLap));
+      return {success:true,items};
     }
     return {success:true,items:localInvoices};
   }
@@ -351,7 +360,7 @@ async function loadDatabaseData(){
     ]);
     if(productResult.items){
       products=productResult.items.map(p=>({
-        id:Number(p.MaSP),barcode:p.Barcode,name:p.TenSP,category:p.TenDanhMuc,
+        id:Number(p.MaSP),barcode:p.Barcode,name:p.TenSP,categoryId:Number(p.FK_MaDanhMuc),category:p.TenDanhMuc,
         price:Number(p.GiaBan),stock:Number(p.SoLuongTon),min:Number(p.MucTonToiThieu),
         unit:p.DonViTinh,status:p.TenTrangThaiSP,image:p.HinhAnh||'',expiry:p.HanSuDung||'',NgayCapNhatTon:p.NgayCapNhatTon||''
       }));
@@ -364,7 +373,10 @@ async function loadDatabaseData(){
       promotions=promotionResult.items.map(k=>[
         'KM'+String(k.MaKM).padStart(3,'0'),k.TenKM,k.TenLoaiKM,String(k.PhanTramGiam)+'%',
         k.NgayBD.split('-').reverse().join('/'),k.NgayKT.split('-').reverse().join('/'),'Đang hiệu lực',
-        Number(k.GiaTriDonToiThieu||0)
+        Number(k.GiaTriDonToiThieu||0),Number(k.MaKM),
+        (k.DanhMuc||[]).map(c=>Number(c.MaDanhMuc)),
+        (k.DanhMuc||[]).map(c=>c.TenDanhMuc),
+        k.NgayBD,k.NgayKT
       ]);
     }
     if(employeeResult.items){
@@ -486,28 +498,81 @@ function addToCart(id){
   if(line){if(line.qty>=p.stock){toast('Số lượng mua không được vượt tồn kho.',true);return}line.qty++}else cart.push({...p,qty:1});
   drawCart();
 }
+function normalizePromotion(p){
+  if(!p)return null;
+  return {
+    id:Number(p[8]||0),code:p[0],name:p[1],type:p[2],
+    percent:Number(String(p[3]).replace('%','')),minimum:Number(p[7]||0),
+    categoryIds:Array.isArray(p[9])?p[9].map(Number):[],
+    categoryNames:Array.isArray(p[10])?p[10]:[],
+    from:p[11]||'',to:p[12]||'',fromDisplay:p[4]||'',toDisplay:p[5]||''
+  };
+}
+function promotionEligibility(promo,lines=cart){
+  if(!promo)return {eligible:true,message:''};
+  const now=new Date();
+  const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  if(promo.from&&today<promo.from)return {eligible:false,message:'Chương trình chưa đến ngày bắt đầu.'};
+  if(promo.to&&today>promo.to)return {eligible:false,message:'Chương trình đã hết hạn.'};
+  const subtotal=lines.reduce((sum,line)=>sum+Number(line.price)*Number(line.qty),0);
+  if(promo.minimum>0&&subtotal<promo.minimum){
+    return {eligible:false,message:`Đơn hàng cần tối thiểu ${formatMoney(promo.minimum)}.`};
+  }
+  if(promo.type==='Giảm theo sản phẩm'){
+    if(!promo.categoryIds.length&&!promo.categoryNames.length){
+      return {eligible:false,message:'Khuyến mãi chưa được cấu hình danh mục sản phẩm áp dụng.'};
+    }
+    const matches=lines.filter(line=>
+      promo.categoryIds.includes(Number(line.categoryId))||
+      promo.categoryNames.includes(line.category)
+    );
+    if(!matches.length)return {eligible:false,message:`Giỏ hàng chưa có sản phẩm thuộc danh mục: ${promo.categoryNames.join(', ')}.`};
+  }
+  return {eligible:true,message:'Đơn hàng đáp ứng điều kiện của chương trình.'};
+}
+function cartTotals(lines=cart,promo=selectedInvoicePromotion){
+  const subtotal=lines.reduce((sum,line)=>sum+Number(line.price)*Number(line.qty),0);
+  const eligibility=promotionEligibility(promo,lines);
+  const lineDiscounts=lines.map(line=>{
+    const matchesCategory=promo?.type==='Giảm theo sản phẩm'&&(
+      promo.categoryIds.includes(Number(line.categoryId))||
+      promo.categoryNames.includes(line.category)
+    );
+    return eligibility.eligible&&matchesCategory
+      ?Math.floor(Number(line.price)*Number(line.qty)*promo.percent/100):0;
+  });
+  const productDiscount=lineDiscounts.reduce((sum,amount)=>sum+amount,0);
+  const invoiceDiscount=eligibility.eligible&&promo?.type==='Giảm theo hóa đơn'
+    ?Math.floor(subtotal*promo.percent/100):0;
+  return {
+    subtotal,productDiscount,invoiceDiscount,lineDiscounts,
+    total:subtotal-productDiscount-invoiceDiscount,eligibility
+  };
+}
 function drawCart(){
   const items=document.getElementById('cartItems');
   if(!cart.length){items.innerHTML=`<div class="cart-empty"><div><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2 13h13l2-9H6"/></svg><p>Chưa có sản phẩm</p></div></div>`}
-  else items.innerHTML=cart.map(p=>`
+  const totals=cartTotals();
+  if(cart.length)items.innerHTML=cart.map((p,index)=>`
     <div class="cart-line"><div><strong>${esc(p.name)}</strong><small>${formatMoney(p.price)} / ${p.unit}</small>
+      ${totals.lineDiscounts[index]?`<small>Giảm khuyến mãi: ${formatMoney(totals.lineDiscounts[index])}</small>`:''}
       <div class="qty-control"><button onclick="changeQty(${p.id},-1)">−</button><span>${p.qty}</span><button onclick="changeQty(${p.id},1)">+</button></div></div>
-      <div class="line-total"><strong>${formatMoney(p.price*p.qty)}</strong><br><button class="icon-button" onclick="removeLine(${p.id})" title="Xóa">×</button></div>
+      <div class="line-total"><strong>${formatMoney(p.price*p.qty-totals.lineDiscounts[index])}</strong><br><button class="icon-button" onclick="removeLine(${p.id})" title="Xóa">×</button></div>
     </div>`).join('');
-  const subtotal=cart.reduce((s,p)=>s+p.price*p.qty,0);
-  if(selectedInvoicePromotion&&subtotal<Number(selectedInvoicePromotion.minimum||0)){
-    selectedInvoicePromotion=null;
-  }
-  const invoiceDiscount=selectedInvoicePromotion&&subtotal>=Number(selectedInvoicePromotion.minimum||0)?Math.floor(subtotal*Number(selectedInvoicePromotion.percent||0)/100):0;
-  const total=subtotal-invoiceDiscount;
+  const promotionMessage=selectedInvoicePromotion
+    ?totals.eligibility.eligible
+      ?`Đã chọn: ${esc(selectedInvoicePromotion.name)}`
+      :`Chưa áp dụng: ${esc(totals.eligibility.message)}`
+    :'Chưa chọn khuyến mãi.';
   document.getElementById('cartSummary').innerHTML=`
     <div class="promotion-manager" style="border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>Khuyến mãi hóa đơn</strong><button type="button" class="secondary-button" id="openPromotionManager" style="height:34px">Chọn khuyến mãi</button></div>
-      <div id="selectedPromotionInfo" style="margin-top:8px;color:var(--muted);font-size:12px">${selectedInvoicePromotion?esc(selectedInvoicePromotion.name+' - '+selectedInvoicePromotion.percent+'%'):subtotal<500000?'Chưa áp dụng khuyến mãi — tối thiểu 500.000đ':'Chưa áp dụng khuyến mãi'}</div>
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>Khuyến mãi</strong><button type="button" class="secondary-button" id="openPromotionManager" style="height:34px">Chọn khuyến mãi</button></div>
+      <div id="selectedPromotionInfo" style="margin-top:8px;color:var(--muted);font-size:12px">${promotionMessage}</div>
     </div>
-    <div class="summary-row"><span>Tổng tiền hàng</span><strong>${formatMoney(subtotal)}</strong></div>
-    <div class="summary-row"><span>Giảm hóa đơn</span><strong>${formatMoney(invoiceDiscount)}</strong></div>
-    <div class="summary-row total"><span>Tổng thanh toán</span><strong>${formatMoney(total)}</strong></div>
+    <div class="summary-row"><span>Tổng tiền hàng</span><strong>${formatMoney(totals.subtotal)}</strong></div>
+    ${totals.productDiscount?`<div class="summary-row"><span>Giảm theo sản phẩm</span><strong>${formatMoney(totals.productDiscount)}</strong></div>`:''}
+    <div class="summary-row"><span>Giảm hóa đơn</span><strong>${formatMoney(totals.invoiceDiscount)}</strong></div>
+    <div class="summary-row total"><span>Tổng thanh toán</span><strong>${formatMoney(totals.total)}</strong></div>
     <div class="payment-row">${['Tiền mặt','Ví điện tử','Thẻ ngân hàng'].map(p=>`<button class="payment-option ${p===currentPayment?'active':''}" data-payment="${p}">${p}</button>`).join('')}</div>
     <div class="cart-actions"><button class="secondary-button" id="cancelCart">Hủy</button><button class="primary-button" id="checkout">Thanh toán</button></div>`;
   document.querySelectorAll('.payment-option').forEach(b=>b.onclick=()=>{currentPayment=b.dataset.payment;drawCart()});
@@ -517,7 +582,7 @@ function drawCart(){
 }
 function changeQty(id,d){const p=cart.find(x=>x.id===id);if(!p)return;const stock=products.find(x=>x.id===id).stock;p.qty+=d;if(p.qty<=0)cart=cart.filter(x=>x.id!==id);else if(p.qty>stock){p.qty=stock;toast('Số lượng mua không được vượt tồn kho.',true)}drawCart()}
 function removeLine(id){cart=cart.filter(x=>x.id!==id);drawCart()}
-function cancelCart(){if(!cart.length)return;cart=[];drawCart();toast('Đơn nháp đã được hủy.')}
+function cancelCart(){if(!cart.length)return;cart=[];selectedInvoicePromotion=null;drawCart();toast('Đơn nháp đã được hủy.')}
 function openCustomerManager(){
   openModal('Quản lý khách hàng',`
     <div class="form-grid">
@@ -604,33 +669,53 @@ function openStaticCustomerModal(){
 }
 
 function openPromotionManager(){
-  const subtotal=cart.reduce((sum,p)=>sum+p.price*p.qty,0);
-  const availablePromotions=(promotions||[])
-    .filter(p=>p[2]==='Giảm theo hóa đơn')
-    .map(p=>({
-      name:p[1],
-      percent:Number(String(p[3]).replace('%','')),
-      minimum:Number(p[7]||0)
-    }))
-    .filter(p=>subtotal>=p.minimum);
-  const options=[{name:'Không áp dụng',percent:0,minimum:0},...availablePromotions];
-  if(options.length===1){
-    openModal('Khuyến mãi hóa đơn',`
-      <p>Không có khuyến mãi hóa đơn nào đủ điều kiện giá trị đơn tối thiểu.</p>
-      <p style="color:var(--muted)">Tổng tiền hàng hiện tại: ${formatMoney(subtotal)}</p>`,
-      ()=>{});
-    return;
-  }
+  const choices=(promotions||[]).map(normalizePromotion);
+  const cards=choices.map((promo,index)=>{
+    const eligibility=promotionEligibility(promo);
+    const condition=promo.type==='Giảm theo hóa đơn'
+      ?`Giá trị đơn tối thiểu: ${promo.minimum?formatMoney(promo.minimum):'Không quy định'}`
+      :`Danh mục áp dụng: ${promo.categoryNames.length?esc(promo.categoryNames.join(', ')):'Chưa được cấu hình'}`;
+    const dates=`${esc(promo.fromDisplay)} – ${esc(promo.toDisplay)}`;
+    return `<article class="promotion-choice ${eligibility.eligible?'eligible':'ineligible'} ${selectedInvoicePromotion?.id===promo.id?'selected':''}">
+      <div class="promotion-choice-heading">
+        <div><span class="tag">${esc(promo.code||'')}</span> <strong>${esc(promo.name)}</strong></div>
+        <span class="tag">${esc(promo.type)} · ${promo.percent}%</span>
+      </div>
+      <div class="promotion-choice-meta">
+        <span>${condition}</span><span>Thời gian: ${dates}</span>
+      </div>
+      <div class="promotion-choice-status">
+        <strong>${eligibility.eligible?'Đủ điều kiện áp dụng':'Không áp dụng được'}</strong>
+        <span>${esc(eligibility.message)}</span>
+      </div>
+      <button type="button" class="${eligibility.eligible?'primary-button':'secondary-button'} promotion-choice-action" data-promotion-index="${index}">
+        ${eligibility.eligible?'Áp dụng':'Không áp dụng được'}
+      </button>
+    </article>`;
+  }).join('');
   openModal('Áp dụng khuyến mãi',`
-    <div class="field"><label>Khuyến mãi hóa đơn</label><select id="invoicePromotionSelect">${options.map((p,i)=>`<option value="${i}" ${selectedInvoicePromotion?.name===p.name?'selected':''}>${esc(p.name)}${p.minimum>0?' — tối thiểu '+formatMoney(p.minimum):''}</option>`).join('')}</select></div>
-    <p style="color:var(--muted);font-size:12px;margin-top:8px">Tổng tiền hàng hiện tại: ${formatMoney(subtotal)}. Khuyến mãi chỉ áp dụng khi đạt giá trị đơn tối thiểu.</p>`,
-    ()=>{
-      const option=options[Number(document.getElementById('invoicePromotionSelect').value)];
-      if(option.minimum>0&&subtotal<option.minimum){toast('Khuyến mãi chưa đủ điều kiện giá trị đơn tối thiểu.',true);return false}
-      selectedInvoicePromotion=option.name==='Không áp dụng'?null:option;
-      drawCart();
-      toast(selectedInvoicePromotion?'Đã áp dụng khuyến mãi.':'Đã bỏ khuyến mãi.');
-    });
+    <div class="promotion-choice-list">${cards||'<div class="empty-state" style="padding:24px">Chưa có chương trình khuyến mãi.</div>'}</div>
+    <p class="promotion-choice-total">Tổng tiền hàng hiện tại: <strong>${formatMoney(cartTotals().subtotal)}</strong></p>
+    <button type="button" class="secondary-button" id="clearPromotionButton">Bỏ áp dụng khuyến mãi</button>`,
+    ()=>{},'Đóng');
+  document.querySelectorAll('.promotion-choice-action').forEach(button=>button.addEventListener('click',()=>{
+    const promo=choices[Number(button.dataset.promotionIndex)];
+    const eligibility=promotionEligibility(promo);
+    if(!eligibility.eligible){
+      toast(`Không áp dụng được: ${eligibility.message}`,true);
+      return;
+    }
+    selectedInvoicePromotion=promo;
+    drawCart();
+    toast(`Đã áp dụng khuyến mãi: ${promo.name}.`);
+    document.querySelector('.modal-backdrop')?.remove();
+  }));
+  document.getElementById('clearPromotionButton').onclick=()=>{
+    selectedInvoicePromotion=null;
+    drawCart();
+    toast('Đã bỏ áp dụng khuyến mãi.');
+    document.querySelector('.modal-backdrop')?.remove();
+  };
 }
 
 function findCustomer(){
@@ -671,18 +756,28 @@ function findCustomer(){
 }
 function checkout(){
   if(!cart.length){toast('Hóa đơn không thể thanh toán khi giỏ hàng trống.',true);return}
-  const subtotal=cart.reduce((s,p)=>s+p.price*p.qty,0);
-  const invoiceDiscount=subtotal>=500000?Math.floor(subtotal*0.05):0;
-  const total=subtotal-invoiceDiscount;
-  const earnedPoints=Math.floor(total/100);
+  const totals=cartTotals();
+  if(selectedInvoicePromotion&&!totals.eligibility.eligible){
+    toast(`Không thể áp dụng: ${totals.eligibility.message}`,true);
+    return;
+  }
+  const earnedPoints=Math.floor(totals.total/100);
   openModal('Xác nhận thanh toán',`
-    <div style="text-align:center;padding:12px"><p>Phương thức: <strong>${currentPayment}</strong></p><h2 style="font-size:28px;color:var(--green-800);margin:8px">${formatMoney(total)}</h2><p>Điểm tích lũy của hóa đơn: <strong>${earnedPoints} điểm</strong></p></div>`,
+    <div style="padding:12px">
+      <p>Phương thức: <strong>${currentPayment}</strong></p>
+      <div class="summary-row"><span>Tổng tiền hàng</span><strong>${formatMoney(totals.subtotal)}</strong></div>
+      ${totals.productDiscount?`<div class="summary-row"><span>Giảm theo sản phẩm</span><strong>${formatMoney(totals.productDiscount)}</strong></div>`:''}
+      <div class="summary-row"><span>Giảm hóa đơn</span><strong>${formatMoney(totals.invoiceDiscount)}</strong></div>
+      <div class="summary-row total"><span>Tổng thanh toán</span><strong>${formatMoney(totals.total)}</strong></div>
+      <p>Điểm tích lũy của hóa đơn: <strong>${earnedPoints} điểm</strong></p>
+    </div>`,
     ()=>{
       const paymentId=currentPayment==='Tiền mặt'?1:currentPayment==='Ví điện tử'?2:3;
       const customerId=Number(document.querySelector('.cart-panel')?.dataset.customerId||0);
-      apiPost('checkout',{payment:paymentId,customer_id:customerId,cart})
+      apiPost('checkout',{payment:paymentId,customer_id:customerId,promotion_id:selectedInvoicePromotion?.id||0,cart})
         .then(async result=>{
           cart=[];
+          selectedInvoicePromotion=null;
           document.querySelector('.customer-row')?.removeAttribute('data-customer-id');
           await loadDatabaseData();
           drawCart();
@@ -691,10 +786,10 @@ function checkout(){
     });
 }
 
-function openModal(title,body,onConfirm){
+function openModal(title,body,onConfirm,confirmLabel='Xác nhận'){
   const backdrop=document.createElement('div');
   backdrop.className='modal-backdrop';
-  backdrop.innerHTML=`<div class="modal"><div class="modal-header"><h2>${esc(title)}</h2><button class="icon-button modal-close" aria-label="Đóng">×</button></div><div class="modal-body">${body}</div><div class="modal-footer"><button class="secondary-button modal-close">Hủy</button><button class="primary-button modal-confirm">Xác nhận</button></div></div>`;
+  backdrop.innerHTML=`<div class="modal"><div class="modal-header"><h2>${esc(title)}</h2><button class="icon-button modal-close" aria-label="Đóng">×</button></div><div class="modal-body">${body}</div><div class="modal-footer"><button class="secondary-button modal-close">Hủy</button><button class="primary-button modal-confirm">${esc(confirmLabel)}</button></div></div>`;
   document.body.appendChild(backdrop);
   backdrop.querySelectorAll('.modal-close').forEach(b=>b.onclick=()=>backdrop.remove());
   backdrop.querySelector('.modal-confirm').onclick=()=>{
@@ -875,7 +970,7 @@ function openCategoryModal(index){
   });
 }
 function renderPromotions(){
-  document.getElementById('pageContent').innerHTML=`<div class="toolbar"><div></div><button class="primary-button" onclick="openPromotionModal()">Thêm khuyến mãi</button></div><div class="table-wrap"><table><thead><tr><th>Mã KM</th><th>Tên chương trình</th><th>Loại</th><th>Giảm</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th><th>Trạng thái</th></tr></thead><tbody>${promotions.map(r=>`<tr>${r.map((v,i)=>i===6?`<td><span class="tag green">${v}</span></td>`:`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  document.getElementById('pageContent').innerHTML=`<div class="toolbar"><div></div><button class="primary-button" onclick="openPromotionModal()">Thêm khuyến mãi</button></div><div class="table-wrap"><table><thead><tr><th>Mã KM</th><th>Tên chương trình</th><th>Loại</th><th>Giảm</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th><th>Trạng thái</th></tr></thead><tbody>${promotions.map(r=>`<tr>${r.slice(0,7).map((v,i)=>i===6?`<td><span class="tag green">${v}</span></td>`:`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function openPromotionModal(){
   openModal('Thêm khuyến mãi',`
@@ -898,7 +993,7 @@ function openPromotionModal(){
       const type=document.getElementById('promoType').value;
       const minimum=Number(document.getElementById('promoMinimum').value);
       if(type==='Giảm theo hóa đơn'&&(!Number.isFinite(minimum)||minimum<0)){toast('Giá trị đơn tối thiểu không hợp lệ.',true);return false}
-      promotions.push([`KM${String(promotions.length+1).padStart(3,'0')}`,name,type,percent+'%',from.split('-').reverse().join('/'),to.split('-').reverse().join('/'),'Đang hiệu lực']);
+      promotions.push([`KM${String(promotions.length+1).padStart(3,'0')}`,name,type,percent+'%',from.split('-').reverse().join('/'),to.split('-').reverse().join('/'),'Đang hiệu lực',type==='Giảm theo hóa đơn'?minimum:0,0,[],[],from,to]);
       apiPost('promotion_save',{name,type:type==='Giảm theo hóa đơn'?1:2,percent,minimum,from,to})
         .then(async()=>{await loadDatabaseData();renderPromotions();toast('Đã lưu khuyến mãi.')})
         .catch(error=>toast(error.message,true));
@@ -965,7 +1060,12 @@ function renderInvoices(){
     paidInvoices=result.items.map(h=>[
       'HD'+String(h.SoHD).padStart(6,'0'),
       new Date(h.NgayLap).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
-      h.TenKH,h.TenNV,h.TenPhuongThuc,formatMoney(Number(h.TongThanhToan)),h.DiemTichLuy??Math.floor(Number(h.TongThanhToan)/100),h.TenTrangThaiHD,h.ChiTiet||[]
+      h.TenKH,h.TenNV,h.TenPhuongThuc,formatMoney(Number(h.TongThanhToan)),h.DiemTichLuy??Math.floor(Number(h.TongThanhToan)/100),h.TenTrangThaiHD,h.ChiTiet||[],
+      {
+        TongTienHang:Number(h.TongTienHang??((h.ChiTiet||[]).reduce((sum,line)=>sum+Number(line.TienHang??Number(line.SoLuong)*Number(line.DonGia))-Number(line.TienGiam||0),0))),
+        TienGiamHoaDon:Number(h.TienGiamHoaDon??Math.max(0,(h.ChiTiet||[]).reduce((sum,line)=>sum+Number(line.ThanhTien||0),0)-Number(h.TongThanhToan||0))),
+        TongThanhToan:Number(h.TongThanhToan||0)
+      }
     ]);
     document.getElementById('invoiceTableWrap').innerHTML=`<table><thead><tr><th>Số hóa đơn</th><th>Ngày lập</th><th>Khách hàng</th><th>Nhân viên</th><th>Thanh toán</th><th>Tổng tiền</th><th>Điểm tích lũy</th><th>Trạng thái</th><th></th></tr></thead><tbody>${paidInvoices.map(r=>`<tr>${r.slice(0,8).map((v,i)=>i===7?`<td><span class="tag green">${v}</span></td>`:`<td>${v}</td>`).join('')}<td><button class="secondary-button" style="height:30px" onclick="viewInvoice('${r[0]}')">Xem</button></td></tr>`).join('')}</tbody></table>`;
     setupTableSearch();
@@ -974,17 +1074,30 @@ function renderInvoices(){
 function viewInvoice(id){
   const invoice=paidInvoices.find(r=>r[0]===id);
   const details=Array.isArray(invoice?.[8])?invoice[8]:[];
-  const detailRows=details.length?details.map(line=>`
-    <div class="summary-row" style="align-items:flex-start">
-      <div><strong>${esc(line.TenSP)}</strong><br><small>SL: ${Number(line.SoLuong)} × ${formatMoney(Number(line.DonGia))}</small></div>
-      <div style="text-align:right"><small>Giảm: ${formatMoney(Number(line.TienGiam))}</small><br><strong>Thành tiền: ${formatMoney(Number(line.ThanhTien))}</strong></div>
-    </div>`).join(''):`<div class="summary-row"><span>Chi tiết mặt hàng</span><strong>Không có dữ liệu dòng</strong></div>`;
-  openModal('Chi tiết '+id,`<div class="summary-row"><span>Khách hàng</span><strong>${esc(invoice?.[2]||'Khách vãng lai')}</strong></div><div class="summary-row"><span>Nhân viên</span><strong>${esc(invoice?.[3]||'')}</strong></div><div class="summary-row"><span>Phương thức thanh toán</span><strong>${esc(invoice?.[4]||'')}</strong></div>${detailRows}<div class="summary-row"><span>Điểm tích lũy của hóa đơn</span><strong>${esc(invoice?.[6]||0)} điểm</strong></div><div class="summary-row total"><span>Tổng thanh toán</span><strong>${esc(invoice?.[5]||'0 ₫')}</strong></div>`,
+  const grossSubtotal=details.reduce((sum,line)=>sum+Number(line.TienHang??Number(line.SoLuong)*Number(line.DonGia)),0);
+  const productDiscount=details.reduce((sum,line)=>sum+Number(line.TienGiam||0),0);
+  const invoiceMeta=invoice?.[9]||{};
+  const invoiceDiscount=Number(invoiceMeta.TienGiamHoaDon||0);
+  const detailRows=details.length?`
+    <div class="table-wrap" style="margin:12px 0">
+      <table class="invoice-detail-table"><thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Đơn giá</th><th>Tiền hàng</th><th>Tiền giảm</th><th>Thành tiền</th></tr></thead>
+      <tbody>${details.map(line=>`<tr>
+        <td><strong>${esc(line.TenSP||'')}</strong></td>
+        <td>${Number(line.SoLuong||0)}</td>
+        <td>${formatMoney(Number(line.DonGia||0))}</td>
+        <td>${formatMoney(Number(line.TienHang??Number(line.SoLuong)*Number(line.DonGia)))}</td>
+        <td>${formatMoney(Number(line.TienGiam||0))}</td>
+        <td><strong>${formatMoney(Number(line.ThanhTien||0))}</strong></td>
+      </tr>`).join('')}</tbody></table>
+    </div>`:`<div class="empty-state" style="padding:16px">Hóa đơn này không có dòng sản phẩm được lưu trong dữ liệu chi tiết.</div>`;
+  const itemSubtotal=details.length?grossSubtotal:Number(invoiceMeta.TongTienHang||0);
+  const rowsAfterProductDiscount=details.length?grossSubtotal-productDiscount:Number(invoiceMeta.TongTienHang||0);
+  openModal('Chi tiết '+id,`<div class="summary-row"><span>Khách hàng</span><strong>${esc(invoice?.[2]||'Khách vãng lai')}</strong></div><div class="summary-row"><span>Nhân viên</span><strong>${esc(invoice?.[3]||'')}</strong></div><div class="summary-row"><span>Phương thức thanh toán</span><strong>${esc(invoice?.[4]||'')}</strong></div><strong style="display:block;margin:14px 0 6px">Chi tiết mặt hàng</strong>${detailRows}<div class="summary-row"><span>Tổng tiền hàng</span><strong>${formatMoney(itemSubtotal)}</strong></div>${productDiscount?`<div class="summary-row"><span>Giảm theo sản phẩm</span><strong>− ${formatMoney(productDiscount)}</strong></div>`:''}<div class="summary-row"><span>Tiền hàng sau giảm sản phẩm</span><strong>${formatMoney(rowsAfterProductDiscount)}</strong></div><div class="summary-row"><span>Giảm khuyến mãi hóa đơn</span><strong>− ${formatMoney(invoiceDiscount)}</strong></div><div class="summary-row"><span>Điểm tích lũy của hóa đơn</span><strong>${esc(invoice?.[6]||0)} điểm</strong></div><div class="summary-row total"><span>Tổng thanh toán</span><strong>${formatMoney(invoiceMeta.TongThanhToan||Number((invoice?.[5]||'').replace(/[^\d]/g,'')))}</strong></div>`,
     ()=>{
       const printWindow=window.open('','_blank');
       if(!printWindow){toast('Trình duyệt đã chặn cửa sổ in hóa đơn.',true);return}
-      const printDetails=details.map(line=>`<tr><td>${esc(line.TenSP)}</td><td>${Number(line.SoLuong)} × ${formatMoney(Number(line.DonGia))}</td><td>${formatMoney(Number(line.TienGiam))}</td><td>${formatMoney(Number(line.ThanhTien))}</td></tr>`).join('');
-      printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(id)}</title><style>body{font-family:Arial;padding:24px}table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid #ddd}.total{font-size:18px;font-weight:bold}</style></head><body><h2>Bách Hóa Xanh POS</h2><p>Hóa đơn: ${esc(id)}</p><p>Khách hàng: ${esc(invoice?.[2]||'Khách vãng lai')}<br>Nhân viên: ${esc(invoice?.[3]||'')}<br>Phương thức: ${esc(invoice?.[4]||'')}</p><table><thead><tr><th>Sản phẩm</th><th>Số lượng / đơn giá</th><th>Giảm</th><th>Thành tiền</th></tr></thead><tbody>${printDetails}</tbody></table><p class="total">Điểm tích lũy hóa đơn: ${esc(invoice?.[6]||0)} điểm</p><p class="total">Tổng thanh toán: ${esc(invoice?.[5]||'0 ₫')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);
+      const printDetails=details.map(line=>`<tr><td>${esc(line.TenSP||'')}</td><td>${Number(line.SoLuong||0)}</td><td>${formatMoney(Number(line.DonGia||0))}</td><td>${formatMoney(Number(line.TienGiam||0))}</td><td>${formatMoney(Number(line.ThanhTien||0))}</td></tr>`).join('');
+      printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(id)}</title><style>body{font-family:Arial;padding:24px}table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}.total{font-size:18px;font-weight:bold}</style></head><body><h2>Bách Hóa Xanh POS</h2><p>Hóa đơn: ${esc(id)}</p><p>Khách hàng: ${esc(invoice?.[2]||'Khách vãng lai')}<br>Nhân viên: ${esc(invoice?.[3]||'')}<br>Phương thức: ${esc(invoice?.[4]||'')}</p><table><thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Đơn giá</th><th>Giảm</th><th>Thành tiền</th></tr></thead><tbody>${printDetails}</tbody></table><p>Tổng tiền hàng: ${formatMoney(itemSubtotal)}<br>Giảm sản phẩm: ${formatMoney(productDiscount)}<br>Giảm hóa đơn: ${formatMoney(invoiceDiscount)}</p><p class="total">Điểm tích lũy hóa đơn: ${esc(invoice?.[6]||0)} điểm</p><p class="total">Tổng thanh toán: ${formatMoney(invoiceMeta.TongThanhToan||Number((invoice?.[5]||'').replace(/[^\d]/g,'')))}</p><script>window.onload=()=>window.print()<\/script></body></html>`);
       printWindow.document.close();
     });
 }
