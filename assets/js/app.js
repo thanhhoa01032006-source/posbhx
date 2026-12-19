@@ -153,12 +153,27 @@ async function uploadProductImage(productId,file){
   return result;
 }
 
+function staticProductImage(id){
+  const paths={
+    1:'images/8935000001001-20261219124441-07c82ae6.webp',
+    2:'images/nuoc-tinh-khiet-aquafina-500ml.jpg',
+    3:'images/hop-10-trung-ga-tuoi-tfood.jpg',
+    4:'images/sua-tuoi-tiet-trung-it-duong-th-true-milk-bich-220ml.jpg',
+    5:'images/Mì Hảo Hảo vị tôm chua cay gói 75g.webp',
+    6:'images/dau-an-thuong-hang-neptune-light-chai-1-lit.webp',
+    7:'images/6-lon-nuoc-ngot-coca-cola-320ml.webp',
+    8:'images/banh-mi-nhan-sua-chua-horsh-goi-110g.webp',
+    9:'images/rau-muong-hat-goi-300g.jpg'
+  };
+  return paths[id]||'';
+}
+
 function staticApiFallback(action,data={}){
   if(action==='products'){
     return {success:true,items:products.map(p=>({
       MaSP:p.id,TenSP:p.name,Barcode:p.barcode,FK_MaDanhMuc:1,TenDanhMuc:p.category,
       FK_MaTrangThaiSP:p.status==='Đang bán'?1:2,TenTrangThaiSP:p.status,GiaBan:String(p.price),
-      DonViTinh:p.unit,HinhAnh:p.image||'',SoLuongTon:p.stock,MucTonToiThieu:p.min,HanSuDung:p.expiry||null
+      DonViTinh:p.unit,HinhAnh:p.image||staticProductImage(p.id),SoLuongTon:p.stock,MucTonToiThieu:p.min,HanSuDung:p.expiry||null
     }))};
   }
   if(action==='categories'){
