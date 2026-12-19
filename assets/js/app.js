@@ -18,6 +18,7 @@ let products = [{"id":1,"barcode":"8935000001001","name":"Gạo ST25 5kg","categ
 let cart = [];
 let currentPage = 'pos';
 let currentPayment = 'Tiền mặt';
+let selectedInvoicePromotion = null;
 const staticImageOverrides={
   1:'assets/images/8935000001001.webp',
   2:'assets/images/8935000001002.webp',
@@ -377,13 +378,17 @@ function renderPos(){
       </section>
       <section class="panel cart-panel">
         <div class="panel-header"><h2>Hóa đơn mới</h2><span class="tag green">Đang lập</span></div>
-        <div class="customer-row"><input id="customerPhone" maxlength="10" inputmode="numeric" placeholder="Số điện thoại khách hàng"><button class="secondary-button" id="findCustomer">Tìm</button></div>
+        <section class="customer-manager panel" style="margin:12px 14px 0;padding:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>Quản lý khách hàng</strong><button type="button" class="secondary-button" id="openCustomerManager" style="height:34px">Tìm / Đăng ký</button></div>
+          <div id="selectedCustomerInfo" class="tag">Chưa chọn khách hàng</div>
+        </section>
         <div class="cart-items" id="cartItems"></div>
         <div class="cart-summary" id="cartSummary"></div>
       </section>
     </div>`;
   document.getElementById('productSearch').addEventListener('input',e=>drawProducts(e.target.value));
   document.getElementById('findCustomer').addEventListener('click',findCustomer);
+  document.getElementById('openCustomerManager').addEventListener('click',openCustomerManager);
   drawProducts();drawCart();
 }
 function drawProducts(q=''){
@@ -413,9 +418,13 @@ function drawCart(){
       <div class="line-total"><strong>${formatMoney(p.price*p.qty)}</strong><br><button class="icon-button" onclick="removeLine(${p.id})" title="Xóa">×</button></div>
     </div>`).join('');
   const subtotal=cart.reduce((s,p)=>s+p.price*p.qty,0);
-  const invoiceDiscount=subtotal>=500000?Math.floor(subtotal*0.05):0;
+  const invoiceDiscount=selectedInvoicePromotion&&subtotal>=Number(selectedInvoicePromotion.minimum||0)?Math.floor(subtotal*Number(selectedInvoicePromotion.percent||0)/100):0;
   const total=subtotal-invoiceDiscount;
   document.getElementById('cartSummary').innerHTML=`
+    <div class="promotion-manager" style="border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>Khuyến mãi hóa đơn</strong><button type="button" class="secondary-button" id="openPromotionManager" style="height:34px">Chọn khuyến mãi</button></div>
+      <div id="selectedPromotionInfo" style="margin-top:8px;color:var(--muted);font-size:12px">${selectedInvoicePromotion?esc(selectedInvoicePromotion.name+' - '+selectedInvoicePromotion.percent+'%'):'Chưa áp dụng khuyến mãi'}</div>
+    </div>
     <div class="summary-row"><span>Tổng tiền hàng</span><strong>${formatMoney(subtotal)}</strong></div>
     <div class="summary-row"><span>Giảm hóa đơn</span><strong>${formatMoney(invoiceDiscount)}</strong></div>
     <div class="summary-row total"><span>Tổng thanh toán</span><strong>${formatMoney(total)}</strong></div>
@@ -424,10 +433,73 @@ function drawCart(){
   document.querySelectorAll('.payment-option').forEach(b=>b.onclick=()=>{currentPayment=b.dataset.payment;drawCart()});
   document.getElementById('cancelCart').onclick=cancelCart;
   document.getElementById('checkout').onclick=checkout;
+  document.getElementById('openPromotionManager').onclick=openPromotionManager;
 }
 function changeQty(id,d){const p=cart.find(x=>x.id===id);if(!p)return;const stock=products.find(x=>x.id===id).stock;p.qty+=d;if(p.qty<=0)cart=cart.filter(x=>x.id!==id);else if(p.qty>stock){p.qty=stock;toast('Số lượng mua không được vượt tồn kho.',true)}drawCart()}
 function removeLine(id){cart=cart.filter(x=>x.id!==id);drawCart()}
 function cancelCart(){if(!cart.length)return;cart=[];drawCart();toast('Đơn nháp đã được hủy.')}
+function openCustomerManager(){
+  openModal('Quản lý khách hàng',`
+    <div class="form-grid">
+      <div class="field full"><label>Số điện thoại khách hàng</label><input id="managerCustomerPhone" maxlength="10" inputmode="numeric" placeholder="03, 05, 07, 08 hoặc 09"></div>
+      <div class="field full" id="customerManagerResult" style="color:var(--muted)">Nhập số điện thoại để tìm khách hàng cũ.</div>
+    </div>`,
+    ()=>{
+      const phone=document.getElementById('managerCustomerPhone').value.trim();
+      if(!/^0[35789][0-9]{8}$/.test(phone)){toast('Số điện thoại di động Việt Nam không hợp lệ.',true);return false}
+      apiPost('customer_search',{phone}).then(result=>{
+        const matches=result.customers||((result.found&&result.customer)?[result.customer]:[]);
+        if(matches.length){
+          if(matches.length===1){
+            const customer=matches[0];
+            document.querySelector('.customer-row')?.remove();
+            document.getElementById('selectedCustomerInfo').textContent=`${customer.TenKH} - ${customer.DiemTichLuy} điểm - ${customer.TenHang}`;
+            document.querySelector('.cart-panel').dataset.customerId=customer.MaKH;
+            toast('Đã chọn khách hàng cũ.');
+            return;
+          }
+          openModal('Chọn khách hàng',`<div class="field"><label>Khách hàng tìm thấy</label><select id="customerSelect">${matches.map(c=>`<option value="${c.MaKH}">${esc(c.TenKH)} - ${esc(c.SDT)}</option>`).join('')}</select></div>`,
+            ()=>{
+              const customer=matches.find(c=>String(c.MaKH)===document.getElementById('customerSelect').value);
+              if(customer){
+                document.querySelector('.cart-panel').dataset.customerId=customer.MaKH;
+                document.getElementById('selectedCustomerInfo').textContent=`${customer.TenKH} - ${customer.DiemTichLuy} điểm - ${customer.TenHang}`;
+                toast('Đã chọn khách hàng cũ.');
+              }
+            });
+        }else{
+          openModal('Đăng ký khách hàng mới',`
+            <div class="form-grid"><div class="field"><label>Họ tên khách hàng</label><input id="newCustomerName"></div><div class="field"><label>Số điện thoại</label><input value="${esc(phone)}" readonly></div></div>`,
+            ()=>{
+              const name=document.getElementById('newCustomerName').value.trim();
+              if(name.length<2||name.length>100){toast('Họ tên khách hàng phải từ 2 đến 100 ký tự.',true);return false}
+              apiPost('customer_save',{name,phone}).then(result=>{
+                document.querySelector('.cart-panel').dataset.customerId=result.id;
+                document.getElementById('selectedCustomerInfo').textContent=`${name} - 0 điểm - Chưa có hạng`;
+                toast('Đã đăng ký khách hàng mới.');
+              }).catch(error=>toast(error.message,true));
+            });
+        }
+      }).catch(error=>toast(error.message,true));
+    });
+}
+
+function openPromotionManager(){
+  const options=[
+    {name:'Không áp dụng',percent:0,minimum:0},
+    {name:'Giảm 5% đơn từ 500.000đ',percent:5,minimum:500000},
+    {name:'Giảm 10% đơn từ 1.000.000đ',percent:10,minimum:1000000}
+  ];
+  openModal('Áp dụng khuyến mãi',`
+    <div class="field"><label>Khuyến mãi hóa đơn</label><select id="invoicePromotionSelect">${options.map((p,i)=>`<option value="${i}" ${selectedInvoicePromotion?.name===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`,
+    ()=>{
+      const option=options[Number(document.getElementById('invoicePromotionSelect').value)];
+      selectedInvoicePromotion=option.name==='Không áp dụng'?null:option;
+      drawCart();
+      toast(selectedInvoicePromotion?'Đã áp dụng khuyến mãi.':'Đã bỏ khuyến mãi.');
+    });
+}
+
 function findCustomer(){
   const phone=document.getElementById('customerPhone').value.trim();
   if(!/^0[35789][0-9]{8}$/.test(phone)){toast('Số điện thoại phải có 10 chữ số di động Việt Nam, bắt đầu bằng 03, 05, 07, 08 hoặc 09.',true);return}
@@ -474,7 +546,7 @@ function checkout(){
     <div style="text-align:center;padding:12px"><p>Phương thức: <strong>${currentPayment}</strong></p><h2 style="font-size:28px;color:var(--green-800);margin:8px">${formatMoney(total)}</h2><p>Điểm tích lũy của hóa đơn: <strong>${earnedPoints} điểm</strong></p></div>`,
     ()=>{
       const paymentId=currentPayment==='Tiền mặt'?1:currentPayment==='Ví điện tử'?2:3;
-      const customerId=Number(document.querySelector('.customer-row')?.dataset.customerId||0);
+      const customerId=Number(document.querySelector('.cart-panel')?.dataset.customerId||0);
       apiPost('checkout',{payment:paymentId,customer_id:customerId,cart})
         .then(async result=>{
           cart=[];
