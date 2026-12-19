@@ -781,7 +781,18 @@ function checkout(){
         .then(async result=>{
           cart=[];
           selectedInvoicePromotion=null;
-          document.querySelector('.customer-row')?.removeAttribute('data-customer-id');
+          currentPayment='Tiền mặt';
+          localStorage.removeItem('bhxSelectedCustomerId');
+          const cartPanel=document.querySelector('.cart-panel');
+          if(cartPanel)cartPanel.dataset.customerId='0';
+          const customerPhone=document.getElementById('posCustomerPhone');
+          if(customerPhone)customerPhone.value='';
+          const selectedCustomer=document.getElementById('posSelectedCustomer');
+          if(selectedCustomer)selectedCustomer.textContent='Chưa chọn khách hàng';
+          const customerSuggestions=document.getElementById('posCustomerSuggestions');
+          if(customerSuggestions){customerSuggestions.innerHTML='';customerSuggestions.style.display='none'}
+          const productSearch=document.getElementById('productSearch');
+          if(productSearch){productSearch.value='';drawProducts()}
           await loadDatabaseData();
           drawCart();
           toast(`Thanh toán thành công. Hóa đơn ${result.invoice_id} đã được lưu.`);
