@@ -152,6 +152,7 @@ async function uploadProductImage(productId,file){
 }
 
 function staticProductImage(id){
+  if(window.STATIC_PRODUCT_IMAGES?.[id])return window.STATIC_PRODUCT_IMAGES[id];
   const paths={
     1:'images/8935000001001-20261219124441-07c82ae6.webp',
     2:'images/nuoc-tinh-khiet-aquafina-500ml.jpg',
