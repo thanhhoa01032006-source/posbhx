@@ -46,6 +46,12 @@ let employees = [
   ['NV002','Trần Thu Hằng','0902222222','72 Vạn Kiếp, Bình Thạnh, TP.HCM','Nhân viên bán hàng','Đang làm việc'],
   ['NV003','Lê Quốc Bảo','0903333333','72 Vạn Kiếp, Bình Thạnh, TP.HCM','Nhân viên bán hàng','Thử việc']
 ];
+const staticBaseEmployees=employees.map(employee=>employee.slice());
+const demoUsers={
+  quantri:{id:0,username:'quantri',name:'Quản trị hệ thống',role:'Quản trị'},
+  quanly:{id:1,username:'quanly',name:'Nguyễn Minh Quản',role:'Quản lý'},
+  nhanvien:{id:2,username:'nhanvien',name:'Trần Thu Hằng',role:'Nhân viên bán hàng'}
+};
 let paidInvoices = [
   ['HD000128','23/07/2026 08:42','Nguyễn Thị Lan','Trần Thu Hằng','Tiền mặt','275.025 ₫','Đã thanh toán'],
   ['HD000127','23/07/2026 08:18','Khách vãng lai','Trần Thu Hằng','Ví điện tử','96.500 ₫','Đã thanh toán'],
@@ -104,6 +110,42 @@ function getProductImage(p){
 function formatMoney(n){return new Intl.NumberFormat('vi-VN').format(n)+' ₫'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]))}
 
+function usesStaticData(){
+  return typeof location!=='undefined'&&(location.protocol==='file:'||location.hostname.endsWith('.github.io'));
+}
+function readStaticEmployeeAccounts(){
+  try{
+    const accounts=JSON.parse(localStorage.getItem('bhxStaticEmployeeAccounts')||'[]');
+    return Array.isArray(accounts)?accounts:[];
+  }catch{return []}
+}
+async function hashStaticPassword(password,salt){
+  if(typeof crypto==='undefined'||!crypto.subtle)throw new Error('Trình duyệt hiện tại không hỗ trợ xác thực tài khoản demo.');
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+  const digest=await crypto.subtle.deriveBits({
+    name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:150000,hash:'SHA-256'
+  },key,256);
+  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+async function authenticateStaticUser(username,password){
+  if(password==='Bhx@123'&&demoUsers[username])return demoUsers[username];
+  const account=readStaticEmployeeAccounts().find(item=>String(item.username||'').toLowerCase()===String(username).toLowerCase());
+  if(!account||await hashStaticPassword(password,account.passwordSalt)!==account.passwordHash)return null;
+  if(![1,2].includes(Number(account.status)))throw new Error('Tài khoản nhân viên hiện không được phép đăng nhập.');
+  return {id:Number(account.MaNV),username:account.username,name:account.TenNV,role:account.TenNhom};
+}
+function startUserSession(user){
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('userName').textContent=user.name;
+  document.getElementById('userRole').textContent=user.role;
+  document.getElementById('userAvatar').textContent=user.role==='Quản trị'?'QT':user.role==='Quản lý'?'QL':'NV';
+  localStorage.setItem('bhxCurrentUser',JSON.stringify(user));
+  renderNav(user);
+  navigate('pos');
+  loadDatabaseData();
+}
+
 function init(){
   const savedStaticProducts=JSON.parse(localStorage.getItem('bhxStaticProducts')||'null');
   if(Array.isArray(savedStaticProducts)&&savedStaticProducts.length)products=savedStaticProducts.map(p=>({...p}));
@@ -131,47 +173,43 @@ async function login(e){
     document.getElementById('loginError').textContent='Tên đăng nhập hoặc mật khẩu không đúng.';
     return;
   }
-  const demoUsers={
-    quantri:{id:0,username:'quantri',name:'Quản trị hệ thống',role:'Quản trị'},
-    quanly:{id:1,username:'quanly',name:'Nguyễn Minh Quản',role:'Quản lý'},
-    nhanvien:{id:2,username:'nhanvien',name:'Trần Thu Hằng',role:'Nhân viên bán hàng'}
-  };
+  if(usesStaticData()){
+    try{
+      const user=await authenticateStaticUser(username,password);
+      if(!user){document.getElementById('loginError').textContent='Tên đăng nhập hoặc mật khẩu không đúng.';return}
+      startUserSession(user);
+    }catch(error){document.getElementById('loginError').textContent=error.message}
+    return;
+  }
   try{
     const res=await fetch('api.php',{method:'POST',body:fd});
     const data=await res.json();
     if(!data.success){document.getElementById('loginError').textContent=data.message;return}
-    document.getElementById('loginPage').classList.add('hidden');
-    document.getElementById('app').classList.remove('hidden');
-    document.getElementById('userName').textContent=data.user.name;
-    document.getElementById('userRole').textContent=data.user.role;
-    document.getElementById('userAvatar').textContent=data.user.role==='Quản trị'?'QT':data.user.role==='Quản lý'?'QL':'NV';
-    localStorage.setItem('bhxCurrentUser',JSON.stringify(data.user));
-    renderNav(data.user);navigate('pos');
-    loadDatabaseData();
+    startUserSession(data.user);
   }catch(err){
     if(password==='Bhx@123'&&demoUsers[username]){
-      const user=demoUsers[username];
-      document.getElementById('loginPage').classList.add('hidden');
-      document.getElementById('app').classList.remove('hidden');
-      document.getElementById('userName').textContent=user.name;
-      document.getElementById('userRole').textContent=user.role;
-      document.getElementById('userAvatar').textContent=user.role==='Quản trị'?'QT':user.role==='Quản lý'?'QL':'NV';
-      localStorage.setItem('bhxCurrentUser',JSON.stringify(user));
-      renderNav(user);navigate('pos');
+      startUserSession(demoUsers[username]);
       return;
     }
     document.getElementById('loginError').textContent='Tên đăng nhập hoặc mật khẩu không đúng.';
   }
 }
 async function logout(){
-  await fetch('api.php',{method:'POST',body:new URLSearchParams({action:'logout'})});
-  location.reload();
+  try{
+    if(!usesStaticData()){
+      const response=await fetch('api.php',{method:'POST',body:new URLSearchParams({action:'logout'})});
+      const result=await response.json();
+      if(!response.ok||result.success===false)throw new Error(result.message||'Không thể đăng xuất.');
+    }
+    localStorage.removeItem('bhxCurrentUser');
+    location.reload();
+  }catch(error){toast(error.message,true)}
 }
 
 async function apiPost(action,data={}){
   const payload={action,...data};
   if(data.cart)payload.cart=JSON.stringify(data.cart);
-  if(typeof location!=='undefined'&&(location.protocol==='file:'||location.hostname.endsWith('.github.io'))){
+  if(usesStaticData()){
     return staticApiFallback(action,data);
   }
   let response;
@@ -222,7 +260,7 @@ function staticProductImage(id){
   return paths[id]||'';
 }
 
-function staticApiFallback(action,data={}){
+async function staticApiFallback(action,data={}){
   if(action==='products'){
     let savedStock={};
     try{savedStock=JSON.parse(localStorage.getItem('bhxStaticStock')||'{}')}catch{savedStock={}}
@@ -243,9 +281,44 @@ function staticApiFallback(action,data={}){
     }))};
   }
   if(action==='employees'){
-    return {success:true,items:employees.map((e,i)=>({
+    const baseItems=staticBaseEmployees.map((e,i)=>({
       MaNV:i+1,MaTK:i+1,TenNV:e[1],SDT:e[2],DiaChi:e[3]||'',TenNhom:e[4]||'',TenDangNhap:i===0?'quanly':i===1?'nhanvien':'',TenTrangThaiNV:e[5]||''
-    }))};
+    }));
+    const accountItems=readStaticEmployeeAccounts().map(account=>({
+      MaNV:account.MaNV,MaTK:account.MaTK,TenNV:account.TenNV,SDT:account.SDT,DiaChi:account.DiaChi,
+      TenNhom:account.TenNhom,TenDangNhap:account.username,TenTrangThaiNV:account.TenTrangThaiNV
+    }));
+    return {success:true,items:[...baseItems,...accountItems]};
+  }
+  if(action==='employee_save'){
+    const name=String(data.name||'').trim();
+    const phone=String(data.phone||'').trim();
+    const username=String(data.username||'').trim();
+    const password=String(data.password||'');
+    const role=String(data.role||'Nhân viên bán hàng');
+    const status=Number(data.status||1);
+    const address=String(data.address||'').trim();
+    const accounts=readStaticEmployeeAccounts();
+    if(name.length<2||name.length>100)throw new Error('Họ tên nhân viên phải từ 2 đến 100 ký tự.');
+    if(!/^0[35789][0-9]{8}$/.test(phone))throw new Error('Số điện thoại di động Việt Nam không hợp lệ.');
+    if(address.length>200)throw new Error('Địa chỉ nhân viên không được quá 200 ký tự.');
+    if(!/^[a-zA-Z0-9_]{4,50}$/.test(username))throw new Error('Tên đăng nhập không hợp lệ.');
+    if(password.length<6||password.length>50||password.trim()!==password||/\s/.test(password))throw new Error('Mật khẩu không hợp lệ.');
+    if(!['Nhân viên bán hàng','Quản lý','Quản trị'].includes(role))throw new Error('Nhóm quyền không hợp lệ.');
+    if(![1,2,3,4].includes(status))throw new Error('Trạng thái nhân viên không hợp lệ.');
+    const normalizedUsername=username.toLowerCase();
+    if(['quantri','quanly','nhanvien'].includes(normalizedUsername)||accounts.some(account=>String(account.username||'').toLowerCase()===normalizedUsername))throw new Error('Tên đăng nhập đã tồn tại.');
+    if(staticBaseEmployees.some(employee=>employee[2]===phone)||accounts.some(account=>account.SDT===phone))throw new Error('Số điện thoại đã được sử dụng bởi nhân viên khác.');
+    const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
+    const employeeId=Math.max(staticBaseEmployees.length,...accounts.map(account=>Number(account.MaNV)||0))+1;
+    const accountId=Math.max(staticBaseEmployees.length,...accounts.map(account=>Number(account.MaTK)||0))+1;
+    const statusName=['Đang làm việc','Thử việc','Tạm nghỉ','Đã nghỉ việc'][status-1];
+    accounts.push({
+      MaNV:employeeId,MaTK:accountId,TenNV:name,SDT:phone,DiaChi:address,TenNhom:role,
+      TenTrangThaiNV:statusName,username,passwordSalt:salt,passwordHash:await hashStaticPassword(password,salt),status
+    });
+    localStorage.setItem('bhxStaticEmployeeAccounts',JSON.stringify(accounts));
+    return {success:true,id:employeeId};
   }
   if(action==='customer_search'){
     const phone=data.phone||'';
@@ -1056,8 +1129,6 @@ function openEmployeeModal(index){
           id:employeeId,name,phone,address,
           status:['Đang làm việc','Thử việc','Tạm nghỉ','Đã nghỉ việc'].indexOf(document.getElementById('employeeStatus').value)+1
         }).then(async()=>{await loadDatabaseData();renderEmployees();toast('Đã cập nhật nhân viên.')}).catch(error=>toast(error.message,true));
-      }else{
-        employees.push([`NV${String(employees.length+1).padStart(3,'0')}`,name,phone,address,document.getElementById('employeeRole').value,document.getElementById('employeeStatus').value]);
       }
       if(!existing){
         apiPost('employee_save',{
@@ -1270,14 +1341,7 @@ function renderPermissions(){
   document.getElementById('addAccountButton').addEventListener('click',openAdminAccountModal);
   renderAdminAccounts();
   apiPost('employees').then(result=>{
-    const accounts=result.items.map(nv=>[
-      'TK'+String(nv.MaTK||nv.MaNV).padStart(3,'0'),nv.TenNV,nv.TenDangNhap||'',nv.TenNhom||'Nhân viên bán hàng',nv.TenTrangThaiNV
-    ]);
-    if(accounts.length){
-      document.getElementById('adminAccountList').innerHTML=`
-        <table><thead><tr><th>Mã tài khoản</th><th>Họ tên</th><th>Tên đăng nhập</th><th>Nhóm quyền</th><th>Trạng thái</th></tr></thead>
-        <tbody>${accounts.map(row=>`<tr><td>${esc(row[0])}</td><td><strong>${esc(row[1])}</strong></td><td>${esc(row[2])}</td><td>${esc(row[3])}</td><td><span class="tag ${row[4]==='Đang làm việc'?'green':'orange'}">${esc(row[4])}</span></td></tr>`).join('')}</tbody></table>`;
-    }
+    renderAdminAccounts(result.items);
   }).catch(error=>toast(error.message,true));
 }
 
@@ -1288,8 +1352,10 @@ function getAdminAccounts(){
   ]}catch{return []}
 }
 
-function renderAdminAccounts(){
-  const accounts=getAdminAccounts();
+function renderAdminAccounts(items){
+  const accounts=Array.isArray(items)?items.map(nv=>[
+    'TK'+String(nv.MaTK||nv.MaNV).padStart(3,'0'),nv.TenNV,nv.TenDangNhap||'',nv.TenNhom||'Nhân viên bán hàng',nv.TenTrangThaiNV
+  ]):getAdminAccounts();
   document.getElementById('adminAccountList').innerHTML=`
     <table><thead><tr><th>Mã tài khoản</th><th>Họ tên</th><th>Tên đăng nhập</th><th>Nhóm quyền</th><th>Trạng thái</th></tr></thead>
     <tbody>${accounts.map(row=>`<tr><td>${esc(row[0])}</td><td><strong>${esc(row[1])}</strong></td><td>${esc(row[2])}</td><td>${esc(row[3])}</td><td><span class="tag ${row[4]==='Đang làm việc'?'green':'orange'}">${esc(row[4])}</span></td></tr>`).join('')}</tbody></table>`;
@@ -1322,10 +1388,8 @@ function openAdminAccountModal(){
       apiPost('employee_save',{name,phone,username,password,role,status})
         .then(async()=>{
           await loadDatabaseData();
-          const accounts=getAdminAccounts();
-          accounts.push([`TK${String(accounts.length+1).padStart(3,'0')}`,name,username,role,statusName]);
-          localStorage.setItem('bhxAdminAccounts',JSON.stringify(accounts));
-          renderAdminAccounts();
+          const result=await apiPost('employees');
+          renderAdminAccounts(result.items);
           toast('Đã tạo tài khoản.');
         }).catch(error=>toast(error.message,true));
     });
