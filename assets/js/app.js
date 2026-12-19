@@ -213,19 +213,31 @@ function staticApiFallback(action,data={}){
     }))};
   }
   if(action==='report'){
-    const payments=[
-      {MaPhuongThuc:1,TenPhuongThuc:'Tiền mặt',invoiceCount:18,revenue:4332450},
-      {MaPhuongThuc:2,TenPhuongThuc:'Ví điện tử',invoiceCount:20,revenue:3103600},
-      {MaPhuongThuc:3,TenPhuongThuc:'Thẻ ngân hàng',invoiceCount:18,revenue:4284450}
-    ];
-    return {success:true,summary:{invoiceCount:56,revenue:11720500},payments};
+    const staticData=window.STATIC_DEMO_DATA;
+    if(staticData){
+      const from=data.from||staticData.days[0];
+      const to=data.to||staticData.days[staticData.days.length-1];
+      const paymentMap={};
+      let invoiceCount=0,revenue=0;
+      staticData.days.filter(day=>day>=from&&day<=to).forEach(day=>{
+        const report=staticData.reports[day];
+        invoiceCount+=Number(report.summary.invoiceCount||0);
+        revenue+=Number(report.summary.revenue||0);
+        (report.payments||[]).forEach(payment=>{
+          const id=Number(payment.MaPhuongThuc);
+          if(!paymentMap[id])paymentMap[id]={MaPhuongThuc:id,TenPhuongThuc:payment.TenPhuongThuc,invoiceCount:0,revenue:0};
+          paymentMap[id].invoiceCount+=Number(payment.invoiceCount||0);
+          paymentMap[id].revenue+=Number(payment.revenue||0);
+        });
+      });
+      return {success:true,summary:{invoiceCount,revenue},payments:Object.values(paymentMap)};
+    }
+    return {success:true,summary:{invoiceCount:0,revenue:0},payments:[]};
   }
   if(action==='shift'){
     const employee=Number(data.employee||0);
-    const items=[
-      {MaNV:1,TenNV:'Nguyễn Minh Quản',invoiceCount:20,cash:986500,eWallet:749500,card:1190750,total:2926750},
-      {MaNV:2,TenNV:'Trần Thu Hằng',invoiceCount:36,cash:3345950,eWallet:2354100,card:3093700,total:8793750}
-    ].filter(row=>employee===0||row.MaNV===employee);
+    const staticData=window.STATIC_DEMO_DATA;
+    const items=staticData?(staticData.shifts[data.date]||[]).filter(row=>employee===0||Number(row.MaNV)===employee):[];
     return {success:true,items};
   }
   return {success:true};
@@ -670,8 +682,8 @@ function renderReports(){
     <div id="reportSection" class="report-section">
     <div class="toolbar">
       <div class="form-grid" style="width:auto;grid-template-columns:150px 150px">
-        <div class="field"><label>Từ ngày</label><input id="reportFrom" type="date" value="2026-07-01"></div>
-        <div class="field"><label>Đến ngày</label><input id="reportTo" type="date" value="2026-07-23"></div>
+        <div class="field"><label>Từ ngày</label><input id="reportFrom" type="date" value="2026-12-13"></div>
+        <div class="field"><label>Đến ngày</label><input id="reportTo" type="date" value="2026-12-19"></div>
       </div>
       <div style="display:flex;gap:8px">
         <button class="primary-button" id="viewReportButton">Xem báo cáo</button>
@@ -922,7 +934,7 @@ function renderShift(containerId='pageContent'){
   container.innerHTML=`
     <div class="toolbar">
       <div class="form-grid" style="width:auto;grid-template-columns:150px 120px 120px 180px">
-        <div class="field"><label>Ngày</label><input id="shiftDate" type="date" value="2026-07-23"></div>
+        <div class="field"><label>Ngày</label><input id="shiftDate" type="date" value="2026-12-19"></div>
         <div class="field"><label>Giờ bắt đầu</label><input id="shiftFrom" type="time" value="08:00"></div>
         <div class="field"><label>Giờ kết thúc</label><input id="shiftTo" type="time" value="12:00"></div>
         <div class="field"><label>Nhân viên</label><select id="shiftEmployee"><option value="">Tất cả nhân viên</option><option value="2">Trần Thu Hằng</option><option value="1">Nguyễn Minh Quản</option></select></div>

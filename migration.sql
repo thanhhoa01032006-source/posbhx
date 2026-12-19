@@ -26,13 +26,12 @@ ON DUPLICATE KEY UPDATE TenNhom=VALUES(TenNhom);
 
 INSERT INTO CHUC_NANG (MaChucNang, TenChucNang) VALUES
 (1,'Bán hàng'),(2,'Sản phẩm'),(3,'Danh mục'),(4,'Khuyến mãi'),
-(5,'Nhân viên'),(6,'Hóa đơn'),(7,'Báo cáo'),(8,'Tổng kết ca'),
-(9,'Phân quyền')
+(5,'Nhân viên'),(6,'Hóa đơn'),(7,'Báo cáo & Tổng kết ca'),(8,'Phân quyền')
 ON DUPLICATE KEY UPDATE TenChucNang=VALUES(TenChucNang);
 
 INSERT INTO CHI_TIET_NHOM_CHUC_NANG (FK_MaNhom, FK_MaChucNang)
 SELECT 1, MaChucNang FROM CHUC_NANG
-WHERE MaChucNang IN (1,6,8)
+WHERE MaChucNang IN (1,6)
 ON DUPLICATE KEY UPDATE FK_MaChucNang=VALUES(FK_MaChucNang);
 
 INSERT INTO CHI_TIET_NHOM_CHUC_NANG (FK_MaNhom, FK_MaChucNang)
