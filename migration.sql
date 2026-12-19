@@ -59,6 +59,11 @@ INSERT IGNORE INTO NHAN_VIEN
 (3,'Lê Quốc Bảo','0903333333','2026-06-01',1,2),
 (4,'Quản trị hệ thống','0900000000','2026-01-01',1,1);
 
+UPDATE NHAN_VIEN SET DiaChi='72 Vạn Kiếp, phường 3, quận Bình Thạnh, TP.HCM' WHERE MaNV=1;
+UPDATE NHAN_VIEN SET DiaChi='72 Vạn Kiếp, phường 3, quận Bình Thạnh, TP.HCM' WHERE MaNV=2;
+UPDATE NHAN_VIEN SET DiaChi='72 Vạn Kiếp, phường 3, quận Bình Thạnh, TP.HCM' WHERE MaNV=3;
+UPDATE NHAN_VIEN SET DiaChi='72 Vạn Kiếp, phường 3, quận Bình Thạnh, TP.HCM' WHERE MaNV=4;
+
 INSERT IGNORE INTO TAI_KHOAN (TenDangNhap,MatKhau,FK_MaNV) VALUES
 ('quanly','$2y$12$7ARcdAzbwtuhPr1abfgVquZ8QbbjgwGCwoyB0ACmFX8UY6emCobkC',1),
 ('nhanvien','$2y$12$7ARcdAzbwtuhPr1abfgVquZ8QbbjgwGCwoyB0ACmFX8UY6emCobkC',2),

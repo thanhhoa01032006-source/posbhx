@@ -40,9 +40,9 @@ let promotions = [
   ['KM002','Mua từ 500 nghìn','Giảm theo hóa đơn','5%', '01/07/2026','31/07/2026','Đang hiệu lực']
 ];
 let employees = [
-  ['NV001','Nguyễn Minh Quản','0901111111','Quản lý','Đang làm việc'],
-  ['NV002','Trần Thu Hằng','0902222222','Nhân viên bán hàng','Đang làm việc'],
-  ['NV003','Lê Quốc Bảo','0903333333','Nhân viên bán hàng','Thử việc']
+  ['NV001','Nguyễn Minh Quản','0901111111','72 Vạn Kiếp, Bình Thạnh, TP.HCM','Quản lý','Đang làm việc'],
+  ['NV002','Trần Thu Hằng','0902222222','72 Vạn Kiếp, Bình Thạnh, TP.HCM','Nhân viên bán hàng','Đang làm việc'],
+  ['NV003','Lê Quốc Bảo','0903333333','72 Vạn Kiếp, Bình Thạnh, TP.HCM','Nhân viên bán hàng','Thử việc']
 ];
 let paidInvoices = [
   ['HD000128','23/07/2026 08:42','Nguyễn Thị Lan','Trần Thu Hằng','Tiền mặt','275.025 ₫','Đã thanh toán'],
@@ -210,7 +210,7 @@ function staticApiFallback(action,data={}){
   }
   if(action==='employees'){
     return {success:true,items:employees.map((e,i)=>({
-      MaNV:i+1,MaTK:i+1,TenNV:e[1],SDT:e[2],TenNhom:e[3],TenDangNhap:i===0?'quanly':i===1?'nhanvien':'',TenTrangThaiNV:e[4]
+      MaNV:i+1,MaTK:i+1,TenNV:e[1],SDT:e[2],DiaChi:e[3]||'',TenNhom:e[4]||'',TenDangNhap:i===0?'quanly':i===1?'nhanvien':'',TenTrangThaiNV:e[5]||''
     }))};
   }
   if(action==='customer_search'){
@@ -333,7 +333,7 @@ async function loadDatabaseData(){
       const unique=new Map();
       employeeResult.items.forEach(nv=>unique.set(nv.MaNV,nv));
       employees=[...unique.values()].map(nv=>[
-        'NV'+String(nv.MaNV).padStart(3,'0'),nv.TenNV,nv.SDT,nv.TenNhom||'Nhân viên bán hàng',nv.TenTrangThaiNV
+        'NV'+String(nv.MaNV).padStart(3,'0'),nv.TenNV,nv.SDT,nv.DiaChi||'',nv.TenNhom||'Nhân viên bán hàng',nv.TenTrangThaiNV
       ]);
     }
     if(currentPage==='pos')renderPos();
@@ -697,7 +697,7 @@ function openPromotionModal(){
 }
 
 function renderEmployees(){
-  document.getElementById('pageContent').innerHTML=`${tableToolbar('Tìm nhân viên')}<div class="table-wrap"><table><thead><tr><th>Mã NV</th><th>Họ tên</th><th>Số điện thoại</th><th>Nhóm quyền</th><th>Trạng thái</th><th></th></tr></thead><tbody>${employees.map((r,index)=>`<tr>${r.map((v,i)=>i===4?`<td><span class="tag ${v==='Đang làm việc'?'green':'orange'}">${v}</span></td>`:`<td>${v}</td>`).join('')}<td><div class="table-actions"><button onclick="openEmployeeModal(${index})">Sửa</button></div></td></tr>`).join('')}</tbody></table></div><button class="primary-button" style="margin-top:14px" onclick="openEmployeeModal()">Thêm nhân viên</button>`;
+  document.getElementById('pageContent').innerHTML=`${tableToolbar('Tìm nhân viên')}<div class="table-wrap"><table><thead><tr><th>Mã NV</th><th>Họ tên</th><th>Số điện thoại</th><th>Địa chỉ</th><th>Nhóm quyền</th><th>Trạng thái</th><th></th></tr></thead><tbody>${employees.map((r,index)=>`<tr>${r.map((v,i)=>i===5?`<td><span class="tag ${v==='Đang làm việc'?'green':'orange'}">${v}</span></td>`:`<td>${esc(v)}</td>`).join('')}<td><div class="table-actions"><button onclick="openEmployeeModal(${index})">Sửa</button></div></td></tr>`).join('')}</tbody></table></div><button class="primary-button" style="margin-top:14px" onclick="openEmployeeModal()">Thêm nhân viên</button>`;
   setupTableSearch();
 }
 function openEmployeeModal(index){
@@ -706,37 +706,42 @@ function openEmployeeModal(index){
     <div class="form-grid">
       <div class="field"><label>Họ tên nhân viên</label><input id="employeeName" maxlength="100" value="${esc(existing?.[1]||'')}"></div>
       <div class="field"><label>Số điện thoại</label><input id="employeePhone" maxlength="10" inputmode="numeric" value="${esc(existing?.[2]||'')}"></div>
+      <div class="field full"><label>Địa chỉ nhân viên</label><input id="employeeAddress" maxlength="200" value="${esc(existing?.[3]||'')}"></div>
       <div class="field"><label>Tên đăng nhập</label><input id="employeeUsername" maxlength="50"></div>
       <div class="field"><label>Mật khẩu</label><input id="employeePassword" type="password"></div>
-      <div class="field"><label>Trạng thái làm việc</label><select id="employeeStatus">${['Đang làm việc','Thử việc','Tạm nghỉ','Đã nghỉ việc'].map(v=>`<option ${existing?.[4]===v?'selected':''}>${v}</option>`).join('')}</select></div>
-      <div class="field"><label>Nhóm quyền</label><select id="employeeRole">${['Nhân viên bán hàng','Quản lý'].map(v=>`<option ${existing?.[3]===v?'selected':''}>${v}</option>`).join('')}</select></div>
+      <div class="field"><label>Trạng thái làm việc</label><select id="employeeStatus">${['Đang làm việc','Thử việc','Tạm nghỉ','Đã nghỉ việc'].map(v=>`<option ${existing?.[5]===v?'selected':''}>${v}</option>`).join('')}</select></div>
+      <div class="field"><label>Nhóm quyền</label><select id="employeeRole">${['Nhân viên bán hàng','Quản lý'].map(v=>`<option ${existing?.[4]===v?'selected':''}>${v}</option>`).join('')}</select></div>
     </div>`,
     ()=>{
       const name=document.getElementById('employeeName').value.trim();
       const phone=document.getElementById('employeePhone').value.trim();
+      const address=document.getElementById('employeeAddress').value.trim();
       const username=document.getElementById('employeeUsername').value.trim();
       const password=document.getElementById('employeePassword').value;
       if(name.length<2||name.length>100){toast('Họ tên nhân viên phải từ 2 đến 100 ký tự.',true);return false}
       if(!/^0[35789][0-9]{8}$/.test(phone)){toast('Số điện thoại phải có 10 chữ số di động Việt Nam, bắt đầu bằng 03, 05, 07, 08 hoặc 09.',true);return false}
+      if(address.length>200){toast('Địa chỉ nhân viên không được quá 200 ký tự.',true);return false}
       if(!existing){
         if(!/^[a-zA-Z0-9_]{4,50}$/.test(username)){toast('Tên đăng nhập phải từ 4 đến 50 ký tự, không dấu và không khoảng trắng.',true);return false}
         if(password.length<6||password.length>50||password.trim()!==password||/\s/.test(password)){toast('Mật khẩu phải từ 6 đến 50 ký tự, không khoảng trắng đầu/cuối và không chứa khoảng trắng.',true);return false}
       }
       if(employees.some((e,i)=>i!==index&&e[2]===phone)){toast('Số điện thoại nhân viên đã tồn tại.',true);return false}
       if(existing){
-        existing[1]=name;existing[2]=phone;existing[3]=document.getElementById('employeeRole').value;existing[4]=document.getElementById('employeeStatus').value;
+        existing[1]=name;existing[2]=phone;existing[3]=address;existing[4]=document.getElementById('employeeRole').value;existing[5]=document.getElementById('employeeStatus').value;
+        const employeeId=Number(existing[0].replace(/\D/g,''))||0;
+        apiPost('employee_update',{
+          id:employeeId,name,phone,address,
+          status:['Đang làm việc','Thử việc','Tạm nghỉ','Đã nghỉ việc'].indexOf(document.getElementById('employeeStatus').value)+1
+        }).then(async()=>{await loadDatabaseData();renderEmployees();toast('Đã cập nhật nhân viên.')}).catch(error=>toast(error.message,true));
       }else{
-        employees.push([`NV${String(employees.length+1).padStart(3,'0')}`,name,phone,document.getElementById('employeeRole').value,document.getElementById('employeeStatus').value]);
+        employees.push([`NV${String(employees.length+1).padStart(3,'0')}`,name,phone,address,document.getElementById('employeeRole').value,document.getElementById('employeeStatus').value]);
       }
       if(!existing){
         apiPost('employee_save',{
-          name,phone,username,password,
+          name,phone,address,username,password,
           role:document.getElementById('employeeRole').value,
           status:['Đang làm việc','Thử việc','Tạm nghỉ','Đã nghỉ việc'].indexOf(document.getElementById('employeeStatus').value)+1
         }).then(async()=>{await loadDatabaseData();renderEmployees();toast('Đã lưu nhân viên.')}).catch(error=>toast(error.message,true));
-      }else{
-        renderEmployees();
-        toast('Đã cập nhật nhân viên trên giao diện.');
       }
     });
 }

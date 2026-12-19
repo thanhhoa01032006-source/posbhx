@@ -231,7 +231,7 @@ if($action==='permission_save'){
 
 if($action==='employees'){
     require_role(['Quản lý','Quản trị']);
-    $stmt=$pdo->query('SELECT nv.MaNV,nv.TenNV,nv.SDT,nv.NgayVaoLam,nv.FK_MaTrangThaiNV,
+    $stmt=$pdo->query('SELECT nv.MaNV,nv.TenNV,nv.SDT,nv.DiaChi,nv.NgayVaoLam,nv.FK_MaTrangThaiNV,
                               tt.TenTrangThaiNV,nhom.TenNhom,tk.MaTK,tkt.TenDangNhap
                        FROM NHAN_VIEN nv
                        JOIN TRANG_THAI_NV tt ON tt.MaTrangThaiNV=nv.FK_MaTrangThaiNV
@@ -250,7 +250,9 @@ if($action==='employee_save'){
     $password=(string)($input['password']??'');
     $role=(string)($input['role']??'Nhân viên bán hàng');
     $status=(int)($input['status']??1);
+    $address=trim((string)($input['address']??''));
     if(mb_strlen($name)<2||mb_strlen($name)>100)json_response(['success'=>false,'message'=>'Họ tên nhân viên phải từ 2 đến 100 ký tự.'],422);
+    if(mb_strlen($address)>200)json_response(['success'=>false,'message'=>'Địa chỉ nhân viên không được quá 200 ký tự.'],422);
     if(!preg_match('/^0[35789][0-9]{8}$/',$phone))json_response(['success'=>false,'message'=>'Số điện thoại phải có 10 chữ số di động Việt Nam, bắt đầu bằng 03, 05, 07, 08 hoặc 09.'],422);
     if(!preg_match('/^[a-zA-Z0-9_]{4,50}$/',$username))json_response(['success'=>false,'message'=>'Tên đăng nhập không hợp lệ.'],422);
     if(strlen($password)<6||strlen($password)>50||trim($password)!==$password||str_contains($password,' '))json_response(['success'=>false,'message'=>'Mật khẩu phải từ 6 đến 50 ký tự, không khoảng trắng đầu/cuối và không chứa khoảng trắng.'],422);
@@ -260,8 +262,8 @@ if($action==='employee_save'){
     $roleId=$role==='Quản lý'?2:($role==='Quản trị'?3:1);
     $pdo->beginTransaction();
     try{
-        $stmt=$pdo->prepare('INSERT INTO NHAN_VIEN(TenNV,SDT,NgayVaoLam,FK_MaDonVi,FK_MaTrangThaiNV) VALUES(?, ?, CURDATE(), 1, ?)');
-        $stmt->execute([$name,$phone,$status]);
+        $stmt=$pdo->prepare('INSERT INTO NHAN_VIEN(TenNV,SDT,DiaChi,NgayVaoLam,FK_MaDonVi,FK_MaTrangThaiNV) VALUES(?, ?, ?, CURDATE(), 1, ?)');
+        $stmt->execute([$name,$phone,$address,$status]);
         $employeeId=(int)$pdo->lastInsertId();
         $stmt=$pdo->prepare('INSERT INTO TAI_KHOAN(TenDangNhap,MatKhau,FK_MaNV) VALUES(?,?,?)');
         $stmt->execute([$username,password_hash($password,PASSWORD_DEFAULT),$employeeId]);
@@ -271,6 +273,25 @@ if($action==='employee_save'){
         $pdo->commit();
         json_response(['success'=>true,'id'=>$employeeId]);
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();json_response(['success'=>false,'message'=>'Tên đăng nhập hoặc số điện thoại đã tồn tại.'],422);}
+}
+
+if($action==='employee_update'){
+    require_role(['Quản lý','Quản trị']);
+    $id=(int)($input['id']??0);
+    $name=trim((string)($input['name']??''));
+    $phone=trim((string)($input['phone']??''));
+    $address=trim((string)($input['address']??''));
+    $status=(int)($input['status']??1);
+    if($id<=0)json_response(['success'=>false,'message'=>'Nhân viên không hợp lệ.'],422);
+    if(mb_strlen($name)<2||mb_strlen($name)>100)json_response(['success'=>false,'message'=>'Họ tên nhân viên phải từ 2 đến 100 ký tự.'],422);
+    if(!preg_match('/^0[35789][0-9]{8}$/',$phone))json_response(['success'=>false,'message'=>'Số điện thoại di động Việt Nam không hợp lệ.'],422);
+    if(mb_strlen($address)>200)json_response(['success'=>false,'message'=>'Địa chỉ nhân viên không được quá 200 ký tự.'],422);
+    $phoneCheck=$pdo->prepare('SELECT MaNV FROM NHAN_VIEN WHERE SDT=? AND MaNV<>?');
+    $phoneCheck->execute([$phone,$id]);
+    if($phoneCheck->fetch())json_response(['success'=>false,'message'=>'Số điện thoại đã được sử dụng bởi nhân viên khác.'],422);
+    $stmt=$pdo->prepare('UPDATE NHAN_VIEN SET TenNV=?,SDT=?,DiaChi=?,FK_MaTrangThaiNV=? WHERE MaNV=?');
+    $stmt->execute([$name,$phone,$address,$status,$id]);
+    json_response(['success'=>true]);
 }
 
 if($action==='promotions'){
