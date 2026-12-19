@@ -263,11 +263,13 @@ function staticProductImage(id){
 async function staticApiFallback(action,data={}){
   if(action==='products'){
     let savedStock={};
+    let savedExpiry={};
     try{savedStock=JSON.parse(localStorage.getItem('bhxStaticStock')||'{}')}catch{savedStock={}}
+    try{savedExpiry=JSON.parse(localStorage.getItem('bhxStaticExpiry')||'{}')}catch{savedExpiry={}}
     return {success:true,items:products.map(p=>({
       MaSP:p.id,TenSP:p.name,Barcode:p.barcode,FK_MaDanhMuc:Math.max(1,categories.indexOf(p.category)+1),TenDanhMuc:p.category,
       FK_MaTrangThaiSP:p.status==='Đang bán'?1:2,TenTrangThaiSP:p.status,GiaBan:String(p.price),
-      DonViTinh:p.unit,HinhAnh:p.image||staticProductImage(p.id),SoLuongTon:Number(savedStock[p.id]??p.stock),MucTonToiThieu:p.min,HanSuDung:p.expiry||null
+      DonViTinh:p.unit,HinhAnh:p.image||staticProductImage(p.id),SoLuongTon:Number(savedStock[p.id]??p.stock),MucTonToiThieu:p.min,HanSuDung:savedExpiry[p.id]||p.expiry||null
     }))};
   }
   if(action==='categories'){
@@ -319,6 +321,29 @@ async function staticApiFallback(action,data={}){
     });
     localStorage.setItem('bhxStaticEmployeeAccounts',JSON.stringify(accounts));
     return {success:true,id:employeeId};
+  }
+  if(action==='receipt'){
+    const productId=Number(data.product_id);
+    const quantity=Number(data.quantity);
+    const product=products.find(item=>item.id===productId);
+    if(!Number.isInteger(quantity)||quantity<=0||quantity>99999)throw new Error('Số lượng nhập phải là số nguyên dương không quá 99.999.');
+    if(!product||product.status!=='Đang bán')throw new Error('Sản phẩm không tồn tại hoặc đang ngừng bán.');
+    let stockMap={};
+    try{stockMap=JSON.parse(localStorage.getItem('bhxStaticStock')||'{}')}catch{}
+    const nextStock=Number(stockMap[productId]??product.stock)+quantity;
+    if(!Number.isSafeInteger(nextStock))throw new Error('Số lượng tồn kho vượt giới hạn.');
+    stockMap[productId]=nextStock;
+    localStorage.setItem('bhxStaticStock',JSON.stringify(stockMap));
+    product.stock=nextStock;
+    const expiry=String(data.expiry||'');
+    if(expiry){
+      let expiryMap={};
+      try{expiryMap=JSON.parse(localStorage.getItem('bhxStaticExpiry')||'{}')}catch{}
+      expiryMap[productId]=expiry;
+      localStorage.setItem('bhxStaticExpiry',JSON.stringify(expiryMap));
+      product.expiry=expiry;
+    }
+    return {success:true,message:'Đã lưu phiếu nhập hàng.',stock:nextStock};
   }
   if(action==='customer_search'){
     const phone=data.phone||'';
@@ -1027,13 +1052,13 @@ function openReceiptModal(id){
       if(expiry){
         const today=document.getElementById('receiptDate').value;
         if(expiry<today){toast('Hạn sử dụng không được trước ngày nhập hàng.',true);return false}
-        p.expiry=expiry;
-        p.HanSuDung=expiry;
       }
-      p.stock+=qty;
-      p.NgayCapNhatTon=new Date();
       apiPost('receipt',{product_id:p.id,quantity:qty,expiry:expiry||'',note:document.getElementById('receiptNote').value.trim()})
-        .then(async()=>{await loadDatabaseData();toast(`Đã nhập thêm ${qty} ${p.unit}.`)})
+        .then(async()=>{
+          await loadDatabaseData();
+          if(currentPage==='products')renderProducts();
+          toast(`Đã nhập thêm ${qty} ${p.unit}.`);
+        })
         .catch(error=>toast(error.message,true));
     });
 }
