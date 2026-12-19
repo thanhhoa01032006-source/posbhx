@@ -133,7 +133,7 @@ if($action==='product_image'){
 if($action==='products'){
     $stmt=$pdo->query('SELECT sp.MaSP,sp.TenSP,sp.Barcode,sp.FK_MaDanhMuc,dm.TenDanhMuc,
                               sp.FK_MaTrangThaiSP,tt.TenTrangThaiSP,sp.GiaBan,sp.DonViTinh,
-                              sp.HinhAnh,sp.LoaiHinhAnh,sp.SoLuongTon,sp.MucTonToiThieu,sp.HanSuDung
+                              sp.HinhAnh,sp.LoaiHinhAnh,sp.SoLuongTon,sp.MucTonToiThieu,sp.HanSuDung,sp.NgayCapNhatTon
                        FROM SAN_PHAM sp
                        JOIN DANH_MUC_SP dm ON dm.MaDanhMuc=sp.FK_MaDanhMuc
                        JOIN TRANG_THAI_SP tt ON tt.MaTrangThaiSP=sp.FK_MaTrangThaiSP

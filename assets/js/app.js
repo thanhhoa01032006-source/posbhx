@@ -316,7 +316,7 @@ async function loadDatabaseData(){
       products=productResult.items.map(p=>({
         id:Number(p.MaSP),barcode:p.Barcode,name:p.TenSP,category:p.TenDanhMuc,
         price:Number(p.GiaBan),stock:Number(p.SoLuongTon),min:Number(p.MucTonToiThieu),
-        unit:p.DonViTinh,status:p.TenTrangThaiSP,image:p.HinhAnh||'',expiry:p.HanSuDung||''
+        unit:p.DonViTinh,status:p.TenTrangThaiSP,image:p.HinhAnh||'',expiry:p.HanSuDung||'',NgayCapNhatTon:p.NgayCapNhatTon||''
       }));
     }
     if(categoryResult.items){
@@ -550,6 +550,7 @@ function openProductModal(id){
       <div class="field"><label>Đơn vị tính</label><input id="mpUnit" value="${esc(p.unit)}"></div>
       <div class="field"><label>Mức tồn tối thiểu</label><input id="mpMinStock" type="number" min="0" max="99999" step="1" value="${p.min||0}"></div>
       <div class="field"><label>Hạn sử dụng</label><input id="mpExpiry" type="date" value="${esc(p.expiry||p.HanSuDung||'')}"></div>
+      <div class="field"><label>Ngày cập nhật tồn gần nhất</label><input type="text" value="${esc(p.NgayCapNhatTon||'Hệ thống tự cập nhật')}" readonly></div>
       <div class="field"><label>Trạng thái</label><select id="mpStatus"><option ${p.status==='Đang bán'?'selected':''}>Đang bán</option><option ${p.status==='Ngừng bán'?'selected':''}>Ngừng bán</option></select></div>
       <div class="field full">
         <label>Hình ảnh sản phẩm do người dùng tải lên</label>
