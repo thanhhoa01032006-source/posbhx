@@ -1,0 +1,2027 @@
+{
+  "8935000001001": {
+    "index": 1,
+    "name": "Gạo ST25 5kg",
+    "top": [
+      [
+        0.5294117647058824,
+        "5-tui-gao-thom-lai-5kg.webp"
+      ],
+      [
+        0.42857142857142855,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ],
+      [
+        0.41025641025641024,
+        "gao-deo-thom-gao-oi-tui-2kg.webp"
+      ],
+      [
+        0.35294117647058826,
+        "ma-dui-ga-cat-san-400g.webp"
+      ],
+      [
+        0.35,
+        "nuoc-ngot-sprite-sleek-330ml.webp"
+      ]
+    ],
+    "barcode": "8935000001001"
+  },
+  "8935000001002": {
+    "index": 2,
+    "name": "Nước suối Aquafina 1.5L",
+    "top": [
+      [
+        0.7272727272727273,
+        "nuoc-tinh-khiet-aquafina-1_5-lit.webp"
+      ],
+      [
+        0.6792452830188679,
+        "nuoc-tinh-khiet-aquafina-500ml.jpg"
+      ],
+      [
+        0.6666666666666666,
+        "Nước suối Satori 350ml.jpg"
+      ],
+      [
+        0.6122448979591837,
+        "Nước suối number one 500ml.jpg"
+      ],
+      [
+        0.5106382978723404,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ]
+    ],
+    "barcode": "8935000001002"
+  },
+  "8935000001003": {
+    "index": 3,
+    "name": "Trứng gà hộp 10 quả",
+    "top": [
+      [
+        0.4888888888888889,
+        "hop-10-trung-ga-tuoi-tfood.jpg"
+      ],
+      [
+        0.4878048780487805,
+        "5-tui-gao-thom-lai-5kg.webp"
+      ],
+      [
+        0.45454545454545453,
+        "thuc-uong-dd-milo-115ml-4.webp"
+      ],
+      [
+        0.41025641025641024,
+        "thit-heo-xay-cp-100g.jpg"
+      ],
+      [
+        0.40816326530612246,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ]
+    ],
+    "barcode": "8935000001003"
+  },
+  "8935000001004": {
+    "index": 4,
+    "name": "Sữa tươi Vinamilk 1L",
+    "top": [
+      [
+        0.5396825396825397,
+        "sua-dinh-duong-co-duong-vinamilk-bich-220ml.webp"
+      ],
+      [
+        0.4888888888888889,
+        "thuc-uong-dd-milo-115ml-4.webp"
+      ],
+      [
+        0.4722222222222222,
+        "sua-tuoi-tiet-trung-it-duong-th-true-milk-bich-220ml.jpg"
+      ],
+      [
+        0.4722222222222222,
+        "sua-tuoi-tiet-trung-co-duong-th-true-milk-bich-220ml.webp"
+      ],
+      [
+        0.38095238095238093,
+        "Nước suối Satori 350ml.jpg"
+      ]
+    ],
+    "barcode": "8935000001004"
+  },
+  "8935000001005": {
+    "index": 5,
+    "name": "Mì Hảo Hảo tôm chua cay",
+    "top": [
+      [
+        0.8070175438596491,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ],
+      [
+        0.4888888888888889,
+        "5-tui-gao-thom-lai-5kg.webp"
+      ],
+      [
+        0.46511627906976744,
+        "mi-khoai-tay-omachi-tom-chua-cay-thai-ly-66g-202209201008403236.webp"
+      ],
+      [
+        0.4444444444444444,
+        "mi-kokomi-tom-chua-cay-chanh-ot-goi-75g_202604010932376349.webp"
+      ],
+      [
+        0.4444444444444444,
+        "6-lon-nuoc-ngot-coca-cola-320ml.webp"
+      ]
+    ],
+    "barcode": "8935000001005"
+  },
+  "8935000001006": {
+    "index": 6,
+    "name": "Dầu ăn Neptune 1L",
+    "top": [
+      [
+        0.5666666666666667,
+        "dau-an-thuong-hang-neptune-light-chai-1-lit.webp"
+      ],
+      [
+        0.4186046511627907,
+        "Nước suối number one 500ml.jpg"
+      ],
+      [
+        0.41025641025641024,
+        "coca-cola-zero-1-5-lit.webp"
+      ],
+      [
+        0.3902439024390244,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ],
+      [
+        0.3888888888888889,
+        "cai-be-dun-tui-400g.webp"
+      ]
+    ],
+    "barcode": "8935000001006"
+  },
+  "8935000001007": {
+    "index": 7,
+    "name": "Coca-Cola lon 330ml",
+    "top": [
+      [
+        0.6792452830188679,
+        "nuoc-ngot-coca-cola-zero-lon-320ml.webp"
+      ],
+      [
+        0.56,
+        "6-lon-nuoc-ngot-coca-cola-320ml.webp"
+      ],
+      [
+        0.5365853658536586,
+        "coca-cola-zero-1-5-lit.webp"
+      ],
+      [
+        0.5116279069767442,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ],
+      [
+        0.4888888888888889,
+        "Nước suối number one 500ml.jpg"
+      ]
+    ],
+    "barcode": "8935000001007"
+  },
+  "8935000001008": {
+    "index": 8,
+    "name": "Bánh mì gối 350g",
+    "top": [
+      [
+        0.5789473684210527,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.5384615384615384,
+        "banh-mi-nhan-sua-chua-horsh-goi-110g.webp"
+      ],
+      [
+        0.5384615384615384,
+        "Bánh quy nhân kem vani Oreo gói 105g.webp"
+      ],
+      [
+        0.5263157894736842,
+        "Nước suối Satori 350ml.jpg"
+      ],
+      [
+        0.47368421052631576,
+        "5-tui-gao-thom-lai-5kg.webp"
+      ]
+    ],
+    "barcode": "8935000001008"
+  },
+  "8935000001009": {
+    "index": 9,
+    "name": "Rau cải xanh 500g",
+    "top": [
+      [
+        0.6153846153846154,
+        "ma-dui-ga-cat-san-400g.webp"
+      ],
+      [
+        0.5128205128205128,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.5106382978723404,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ],
+      [
+        0.5,
+        "cai-be-dun-tui-400g.webp"
+      ],
+      [
+        0.46153846153846156,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ]
+    ],
+    "barcode": "8935000001009"
+  },
+  "8935000002001": {
+    "index": 10,
+    "name": "4 túi gạo thơm đặc sản Neptune ST25 5kg",
+    "top": [
+      [
+        0.6229508196721312,
+        "5-tui-gao-thom-lai-5kg.webp"
+      ],
+      [
+        0.5454545454545454,
+        "gao-deo-thom-gao-oi-tui-2kg.webp"
+      ],
+      [
+        0.4878048780487805,
+        "dau-an-thuong-hang-neptune-light-chai-1-lit.webp"
+      ],
+      [
+        0.45901639344262296,
+        "ma-dui-ga-cat-san-400g.webp"
+      ],
+      [
+        0.410958904109589,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ]
+    ],
+    "barcode": "8935000002001"
+  },
+  "8935000002002": {
+    "index": 11,
+    "name": "Gạo dẻo thơm Gạo Ơi túi 2kg",
+    "top": [
+      [
+        1.0,
+        "gao-deo-thom-gao-oi-tui-2kg.webp"
+      ],
+      [
+        0.5964912280701754,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ],
+      [
+        0.5714285714285714,
+        "5-tui-gao-thom-lai-5kg.webp"
+      ],
+      [
+        0.5,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ],
+      [
+        0.45901639344262296,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ]
+    ],
+    "barcode": "8935000002002"
+  },
+  "8935000002003": {
+    "index": 12,
+    "name": "5 túi gạo dẻo thơm Bách hoá XANH 5kg",
+    "top": [
+      [
+        0.696969696969697,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ],
+      [
+        0.6896551724137931,
+        "5-tui-gao-thom-lai-5kg.webp"
+      ],
+      [
+        0.6349206349206349,
+        "gao-deo-thom-gao-oi-tui-2kg.webp"
+      ],
+      [
+        0.5428571428571428,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ],
+      [
+        0.4318181818181818,
+        "sua-tuoi-tiet-trung-co-duong-th-true-milk-bich-220ml.webp"
+      ]
+    ],
+    "barcode": "8935000002003"
+  },
+  "8935000002004": {
+    "index": 13,
+    "name": "Nước suối Aquafina 500ml",
+    "top": [
+      [
+        0.7777777777777778,
+        "nuoc-tinh-khiet-aquafina-500ml.jpg"
+      ],
+      [
+        0.7391304347826086,
+        "Nước suối Satori 350ml.jpg"
+      ],
+      [
+        0.72,
+        "Nước suối number one 500ml.jpg"
+      ],
+      [
+        0.6428571428571429,
+        "nuoc-tinh-khiet-aquafina-1_5-lit.webp"
+      ],
+      [
+        0.5423728813559322,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ]
+    ],
+    "barcode": "8935000002004"
+  },
+  "8935000002005": {
+    "index": 14,
+    "name": "Nước suối Lavie 500ml",
+    "top": [
+      [
+        0.8,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ],
+      [
+        0.7906976744186046,
+        "Nước suối Satori 350ml.jpg"
+      ],
+      [
+        0.723404255319149,
+        "Nước suối number one 500ml.jpg"
+      ],
+      [
+        0.5882352941176471,
+        "nuoc-tinh-khiet-aquafina-500ml.jpg"
+      ],
+      [
+        0.5357142857142857,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ]
+    ],
+    "barcode": "8935000002005"
+  },
+  "8935000002006": {
+    "index": 15,
+    "name": "Nước suối Satori 500ml",
+    "top": [
+      [
+        0.9545454545454546,
+        "Nước suối Satori 350ml.jpg"
+      ],
+      [
+        0.7083333333333334,
+        "Nước suối number one 500ml.jpg"
+      ],
+      [
+        0.5652173913043478,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ],
+      [
+        0.56,
+        "nuoc-ngot-sprite-sleek-330ml.webp"
+      ],
+      [
+        0.5384615384615384,
+        "nuoc-tinh-khiet-aquafina-500ml.jpg"
+      ]
+    ],
+    "barcode": "8935000002006"
+  },
+  "8935000002007": {
+    "index": 16,
+    "name": "Coca-Cola chai 1.5L",
+    "top": [
+      [
+        0.7317073170731707,
+        "coca-cola-zero-1-5-lit.webp"
+      ],
+      [
+        0.5116279069767442,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ],
+      [
+        0.49056603773584906,
+        "nuoc-ngot-coca-cola-zero-lon-320ml.webp"
+      ],
+      [
+        0.4583333333333333,
+        "Lốc 5 chai sửa lên men Yakult.jpg"
+      ],
+      [
+        0.4444444444444444,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ]
+    ],
+    "barcode": "8935000002007"
+  },
+  "8935000002008": {
+    "index": 17,
+    "name": "Pepsi lon 330ml",
+    "top": [
+      [
+        0.4864864864864865,
+        "Nước suối Satori 350ml.jpg"
+      ],
+      [
+        0.46511627906976744,
+        "nuoc-ngot-sprite-sleek-330ml.webp"
+      ],
+      [
+        0.43902439024390244,
+        "Nước suối number one 500ml.jpg"
+      ],
+      [
+        0.40816326530612246,
+        "nuoc-ngot-coca-cola-zero-lon-320ml.webp"
+      ],
+      [
+        0.391304347826087,
+        "6-lon-nuoc-ngot-coca-cola-320ml.webp"
+      ]
+    ],
+    "barcode": "8935000002008"
+  },
+  "8935000002009": {
+    "index": 18,
+    "name": "Sprite lon 330ml",
+    "top": [
+      [
+        0.6363636363636364,
+        "nuoc-ngot-sprite-sleek-330ml.webp"
+      ],
+      [
+        0.42105263157894735,
+        "Nước suối Satori 350ml.jpg"
+      ],
+      [
+        0.4,
+        "nuoc-ngot-coca-cola-zero-lon-320ml.webp"
+      ],
+      [
+        0.3829787234042553,
+        "6-lon-nuoc-ngot-coca-cola-320ml.webp"
+      ],
+      [
+        0.3684210526315789,
+        "rau-muong-hat-goi-300g.jpg"
+      ]
+    ],
+    "barcode": "8935000002009"
+  },
+  "8935000002010": {
+    "index": 19,
+    "name": "Trà xanh C2 hương chanh 455ml",
+    "top": [
+      [
+        0.75,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ],
+      [
+        0.4533333333333333,
+        "loc-6-chai-nuoc-tang-luc-sting-huong-dau-500ml.webp"
+      ],
+      [
+        0.4444444444444444,
+        "sua-dinh-duong-co-duong-vinamilk-bich-220ml.webp"
+      ],
+      [
+        0.4444444444444444,
+        "dau-an-thuong-hang-neptune-light-chai-1-lit.webp"
+      ],
+      [
+        0.43137254901960786,
+        "rau-muong-hat-goi-300g.jpg"
+      ]
+    ],
+    "barcode": "8935000002010"
+  },
+  "8935000002011": {
+    "index": 20,
+    "name": "Nước bù khoáng Number 1",
+    "top": [
+      [
+        0.6122448979591837,
+        "Nước suối number one 500ml.jpg"
+      ],
+      [
+        0.5531914893617021,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ],
+      [
+        0.4528301886792453,
+        "nuoc-tinh-khiet-aquafina-500ml.jpg"
+      ],
+      [
+        0.4444444444444444,
+        "Nước suối Satori 350ml.jpg"
+      ],
+      [
+        0.43636363636363634,
+        "nuoc-tinh-khiet-aquafina-1_5-lit.webp"
+      ]
+    ],
+    "barcode": "8935000002011"
+  },
+  "8935000002012": {
+    "index": 21,
+    "name": "Lốc 6 chai nước tăng lực Sting hương dâu 500ml",
+    "top": [
+      [
+        1.0,
+        "loc-6-chai-nuoc-tang-luc-sting-huong-dau-500ml.webp"
+      ],
+      [
+        0.5432098765432098,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ],
+      [
+        0.5142857142857142,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ],
+      [
+        0.5,
+        "nuoc-tinh-khiet-aquafina-500ml.jpg"
+      ],
+      [
+        0.4716981132075472,
+        "thung-24-lon-nuoc-tang-luc-redbull-thai-kem-va-vitamin-250ml.webp"
+      ]
+    ],
+    "barcode": "8935000002012"
+  },
+  "8935000002013": {
+    "index": 22,
+    "name": "Red Bull lon",
+    "top": [
+      [
+        0.4166666666666667,
+        "sellingpoint.webp"
+      ],
+      [
+        0.4166666666666667,
+        "sellingpoint.jpg"
+      ],
+      [
+        0.29411764705882354,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.2702702702702703,
+        "thuc-uong-dd-milo-115ml-4.webp"
+      ],
+      [
+        0.26666666666666666,
+        "ca-chua-trai-tu-60g-tro-len-clone.jpg"
+      ]
+    ],
+    "barcode": "8935000002013"
+  },
+  "8935000002014": {
+    "index": 23,
+    "name": "Trà chanh Tea Plus Yuzu chai 1 lít",
+    "top": [
+      [
+        0.7532467532467533,
+        "thung-12-chai-tra-chanh-tea-plus-yuzu-1-lit.webp"
+      ],
+      [
+        0.4675324675324675,
+        "dau-an-thuong-hang-neptune-light-chai-1-lit.webp"
+      ],
+      [
+        0.42857142857142855,
+        "coca-cola-zero-1-5-lit.webp"
+      ],
+      [
+        0.37209302325581395,
+        "sua-tuoi-tiet-trung-co-duong-th-true-milk-bich-220ml.webp"
+      ],
+      [
+        0.36363636363636365,
+        "nuoc-tinh-khiet-aquafina-1_5-lit.webp"
+      ]
+    ],
+    "barcode": "8935000002014"
+  },
+  "8935000002015": {
+    "index": 24,
+    "name": "Lốc 4 hộp sữa lúa mạch có đường Milo 110ml",
+    "top": [
+      [
+        0.5370370370370371,
+        "loc-4-hop-sua-chua-it-duong-th-true-yogurt-100g-202202162221051862.webp"
+      ],
+      [
+        0.5227272727272727,
+        "loc-6-chai-nuoc-tang-luc-sting-huong-dau-500ml.webp"
+      ],
+      [
+        0.5176470588235295,
+        "sua-dinh-duong-co-duong-vinamilk-bich-220ml.webp"
+      ],
+      [
+        0.48936170212765956,
+        "sua-tuoi-tiet-trung-co-duong-th-true-milk-bich-220ml.webp"
+      ],
+      [
+        0.48717948717948717,
+        "banh-mi-nhan-sua-chua-horsh-goi-110g.webp"
+      ]
+    ],
+    "barcode": "8935000002015"
+  },
+  "8935000002016": {
+    "index": 25,
+    "name": "Sữa tươi tiệt trùng có đường TH true MILK bịch 220ml",
+    "top": [
+      [
+        1.0,
+        "sua-tuoi-tiet-trung-co-duong-th-true-milk-bich-220ml.webp"
+      ],
+      [
+        0.9615384615384616,
+        "sua-tuoi-tiet-trung-it-duong-th-true-milk-bich-220ml.jpg"
+      ],
+      [
+        0.6947368421052632,
+        "sua-dinh-duong-co-duong-vinamilk-bich-220ml.webp"
+      ],
+      [
+        0.449438202247191,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ],
+      [
+        0.423728813559322,
+        "loc-4-hop-sua-chua-it-duong-th-true-yogurt-100g-202202162221051862.webp"
+      ]
+    ],
+    "barcode": "8935000002016"
+  },
+  "8935000002017": {
+    "index": 26,
+    "name": "Sữa dinh dưỡng có đường Vinamilk bịch 220ml",
+    "top": [
+      [
+        1.0,
+        "sua-dinh-duong-co-duong-vinamilk-bich-220ml.webp"
+      ],
+      [
+        0.6947368421052632,
+        "sua-tuoi-tiet-trung-co-duong-th-true-milk-bich-220ml.webp"
+      ],
+      [
+        0.6526315789473685,
+        "sua-tuoi-tiet-trung-it-duong-th-true-milk-bich-220ml.jpg"
+      ],
+      [
+        0.475,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ],
+      [
+        0.46153846153846156,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ]
+    ],
+    "barcode": "8935000002017"
+  },
+  "8935000002018": {
+    "index": 27,
+    "name": "Sữa đặc có đường Ông Thọ Đỏ tuýp 165g",
+    "top": [
+      [
+        1.0,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ],
+      [
+        0.5,
+        "gao-deo-thom-gao-oi-tui-2kg.webp"
+      ],
+      [
+        0.475,
+        "sua-dinh-duong-co-duong-vinamilk-bich-220ml.webp"
+      ],
+      [
+        0.4716981132075472,
+        "sua-tam-dove-huong-hoa-ngot-ngao-hoa-anh-dao-500ml_202609141543549884.webp"
+      ],
+      [
+        0.44660194174757284,
+        "nuoc-xa-vai-gift-huong-nuoc-hoa-dreamy-tui-32kg_202610291252086448.webp"
+      ]
+    ],
+    "barcode": "8935000002018"
+  },
+  "8935000002019": {
+    "index": 28,
+    "name": "Lốc 4 hộp sữa chua ăn ít đường Nutimilk 100g",
+    "top": [
+      [
+        0.6363636363636364,
+        "loc-4-hop-sua-chua-it-duong-th-true-yogurt-100g-202202162221051862.webp"
+      ],
+      [
+        0.5111111111111111,
+        "loc-6-chai-nuoc-tang-luc-sting-huong-dau-500ml.webp"
+      ],
+      [
+        0.5,
+        "sua-tuoi-tiet-trung-it-duong-th-true-milk-bich-220ml.jpg"
+      ],
+      [
+        0.475,
+        "banh-mi-nhan-sua-chua-horsh-goi-110g.webp"
+      ],
+      [
+        0.45977011494252873,
+        "sua-dinh-duong-co-duong-vinamilk-bich-220ml.webp"
+      ]
+    ],
+    "barcode": "8935000002019"
+  },
+  "8935000002020": {
+    "index": 29,
+    "name": "Lốc 5 chai sữa uống lên men Yakult 65ml",
+    "top": [
+      [
+        0.8529411764705882,
+        "Lốc 5 chai sửa lên men Yakult.jpg"
+      ],
+      [
+        0.49411764705882355,
+        "loc-6-chai-nuoc-tang-luc-sting-huong-dau-500ml.webp"
+      ],
+      [
+        0.45714285714285713,
+        "loc-4-hop-sua-chua-it-duong-th-true-yogurt-100g-202202162221051862.webp"
+      ],
+      [
+        0.4444444444444444,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ],
+      [
+        0.4444444444444444,
+        "ca-chua-trai-tu-60g-tro-len-clone.jpg"
+      ]
+    ],
+    "barcode": "8935000002020"
+  },
+  "8935000002021": {
+    "index": 30,
+    "name": "Lốc 4 hộp sữa chua ít đường TH True Yogurt 100g",
+    "top": [
+      [
+        0.831858407079646,
+        "loc-4-hop-sua-chua-it-duong-th-true-yogurt-100g-202202162221051862.webp"
+      ],
+      [
+        0.5238095238095238,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ],
+      [
+        0.5060240963855421,
+        "banh-mi-nhan-sua-chua-horsh-goi-110g.webp"
+      ],
+      [
+        0.5050505050505051,
+        "sua-tuoi-tiet-trung-it-duong-th-true-milk-bich-220ml.jpg"
+      ],
+      [
+        0.45,
+        "ca-chua-trai-tu-60g-tro-len-clone.jpg"
+      ]
+    ],
+    "barcode": "8935000002021"
+  },
+  "8935000002022": {
+    "index": 31,
+    "name": "Mì khoai tây Omachi tôm chua cay Thái ly 66g",
+    "top": [
+      [
+        0.822429906542056,
+        "mi-khoai-tay-omachi-tom-chua-cay-thai-ly-66g-202209201008403236.webp"
+      ],
+      [
+        0.6410256410256411,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ],
+      [
+        0.5686274509803921,
+        "mi-kokomi-tom-chua-cay-chanh-ot-goi-75g_202604010932376349.webp"
+      ],
+      [
+        0.425,
+        "banh-mi-nhan-sua-chua-horsh-goi-110g.webp"
+      ],
+      [
+        0.4,
+        "nuoc-rua-tay-lifebuoy-bac-bao-ve-chai-450g_202606081421112358.webp"
+      ]
+    ],
+    "barcode": "8935000002022"
+  },
+  "8935000002023": {
+    "index": 32,
+    "name": "Mì 3 Miền Tôm sú chua cay nam bộ gói 75g",
+    "top": [
+      [
+        0.7027027027027027,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ],
+      [
+        0.6122448979591837,
+        "mi-kokomi-tom-chua-cay-chanh-ot-goi-75g_202604010932376349.webp"
+      ],
+      [
+        0.5263157894736842,
+        "banh-mi-nhan-sua-chua-horsh-goi-110g.webp"
+      ],
+      [
+        0.46601941747572817,
+        "mi-khoai-tay-omachi-tom-chua-cay-thai-ly-66g-202209201008403236.webp"
+      ],
+      [
+        0.42105263157894735,
+        "Bánh quy nhân kem vani Oreo gói 105g.webp"
+      ]
+    ],
+    "barcode": "8935000002023"
+  },
+  "8935000002024": {
+    "index": 33,
+    "name": "Mì Kokomi tôm chua cay chanh ớt gói 75g",
+    "top": [
+      [
+        0.8041237113402062,
+        "mi-kokomi-tom-chua-cay-chanh-ot-goi-75g_202604010932376349.webp"
+      ],
+      [
+        0.7397260273972602,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ],
+      [
+        0.5294117647058824,
+        "mi-khoai-tay-omachi-tom-chua-cay-thai-ly-66g-202209201008403236.webp"
+      ],
+      [
+        0.48,
+        "banh-mi-nhan-sua-chua-horsh-goi-110g.webp"
+      ],
+      [
+        0.463768115942029,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ]
+    ],
+    "barcode": "8935000002024"
+  },
+  "8935000002025": {
+    "index": 34,
+    "name": "Mì Modern lẩu Thái tôm ly 67g",
+    "top": [
+      [
+        0.6493506493506493,
+        "mi-ly-modern-lau-thai-tom-65g_202511211137157691.webp"
+      ],
+      [
+        0.47619047619047616,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ],
+      [
+        0.47058823529411764,
+        "5-tui-gao-thom-lai-5kg.webp"
+      ],
+      [
+        0.42857142857142855,
+        "gao-deo-thom-gao-oi-tui-2kg.webp"
+      ],
+      [
+        0.41509433962264153,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ]
+    ],
+    "barcode": "8935000002025"
+  },
+  "8935000002026": {
+    "index": 35,
+    "name": "Phở bò Vifon gói 90g (có gói thịt thật)",
+    "top": [
+      [
+        0.7956989247311828,
+        "pho-bo-vifon-goi-90g-co-goi-thit-that_202508211334203532.webp"
+      ],
+      [
+        0.39436619718309857,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ],
+      [
+        0.38095238095238093,
+        "hop-10-trung-ga-tuoi-tfood.jpg"
+      ],
+      [
+        0.3595505617977528,
+        "sua-tuoi-tiet-trung-co-duong-th-true-milk-bich-220ml.webp"
+      ],
+      [
+        0.3561643835616438,
+        "Bánh quy nhân kem vani Oreo gói 105g.webp"
+      ]
+    ],
+    "barcode": "8935000002026"
+  },
+  "8935000002027": {
+    "index": 36,
+    "name": "Nước mắm Nam Ngư Phú Quốc đậm đặc 32 độ đạm chai 500ml",
+    "top": [
+      [
+        0.8503937007874016,
+        "nuoc-mam-nam-ngu-phu-quoc-dam-dac-32-do-dam-chai-500ml_202608151114475312.webp"
+      ],
+      [
+        0.47191011235955055,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ],
+      [
+        0.45217391304347826,
+        "nuoc-rua-tay-lifebuoy-bac-bao-ve-chai-450g_202606081421112358.webp"
+      ],
+      [
+        0.4358974358974359,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ],
+      [
+        0.4318181818181818,
+        "nuoc-ngot-coca-cola-zero-lon-320ml.webp"
+      ]
+    ],
+    "barcode": "8935000002027"
+  },
+  "8935000002028": {
+    "index": 37,
+    "name": "Nước tương Chinsu 500ml",
+    "top": [
+      [
+        0.6896551724137931,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ],
+      [
+        0.6808510638297872,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ],
+      [
+        0.6530612244897959,
+        "Nước suối number one 500ml.jpg"
+      ],
+      [
+        0.6415094339622641,
+        "nuoc-tinh-khiet-aquafina-500ml.jpg"
+      ],
+      [
+        0.6222222222222222,
+        "Nước suối Satori 350ml.jpg"
+      ]
+    ],
+    "barcode": "8935000002028"
+  },
+  "8935000002029": {
+    "index": 38,
+    "name": "Tương ớt Cholimex 270g",
+    "top": [
+      [
+        0.6470588235294118,
+        "tuong-ot-cholimex-chai-270g-202202161408159721.webp"
+      ],
+      [
+        0.5454545454545454,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.5,
+        "5-tui-gao-thom-lai-5kg.webp"
+      ],
+      [
+        0.45454545454545453,
+        "tuong-ot-chinsu-chai-500g-202202161409526384.webp"
+      ],
+      [
+        0.425531914893617,
+        "thuc-uong-dd-milo-115ml-4.webp"
+      ]
+    ],
+    "barcode": "8935000002029"
+  },
+  "8935000002030": {
+    "index": 39,
+    "name": "Tương ớt Chinsu 250g",
+    "top": [
+      [
+        0.59375,
+        "tuong-ot-chinsu-chai-500g-202202161409526384.webp"
+      ],
+      [
+        0.5238095238095238,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.48484848484848486,
+        "tuong-ot-cholimex-chai-270g-202202161408159721.webp"
+      ],
+      [
+        0.4583333333333333,
+        "nuoc-ngot-sprite-sleek-330ml.webp"
+      ],
+      [
+        0.45454545454545453,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ]
+    ],
+    "barcode": "8935000002030"
+  },
+  "8935000002031": {
+    "index": 40,
+    "name": "Hạt nêm Knorr thịt thăn, xương ống, tủy gói 400g",
+    "top": [
+      [
+        0.5,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.4931506849315068,
+        "gao-deo-thom-gao-oi-tui-2kg.webp"
+      ],
+      [
+        0.4864864864864865,
+        "knorr-hat-nem-tt-xo-t-bo-sung-vita-400g-16-goi_202608241007035712.webp"
+      ],
+      [
+        0.4578313253012048,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ],
+      [
+        0.449438202247191,
+        "dau-an-thuong-hang-neptune-light-chai-1-lit.webp"
+      ]
+    ],
+    "barcode": "8935000002031"
+  },
+  "8935000002032": {
+    "index": 41,
+    "name": "Bột ngọt hạt lớn Ajinomoto gói 454g",
+    "top": [
+      [
+        0.6067415730337079,
+        "bot-ngot-ajinomoto-hat-lon-goi-454g_202511031327519972.webp"
+      ],
+      [
+        0.5070422535211268,
+        "Bánh quy nhân kem vani Oreo gói 105g.webp"
+      ],
+      [
+        0.45614035087719296,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.42105263157894735,
+        "ba-chi-bo-my-hot-pot-an-gia-food-goi-250g_202510021313330791.webp"
+      ],
+      [
+        0.4057971014492754,
+        "nuoc-ngot-coca-cola-zero-lon-320ml.webp"
+      ]
+    ],
+    "barcode": "8935000002032"
+  },
+  "8935000002033": {
+    "index": 42,
+    "name": "Đường thiên nhiên Biên Hòa 1kg",
+    "top": [
+      [
+        0.6818181818181818,
+        "duong-vang-thien-nhien-bien-hoa-goi-1kg_202611181606382906.webp"
+      ],
+      [
+        0.43333333333333335,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ],
+      [
+        0.42424242424242425,
+        "banh-mi-nhan-sua-chua-horsh-goi-110g.webp"
+      ],
+      [
+        0.40540540540540543,
+        "tuong-ot-chinsu-chai-500g-202202161409526384.webp"
+      ],
+      [
+        0.4,
+        "thit-heo-xay-cp-100g.jpg"
+      ]
+    ],
+    "barcode": "8935000002033"
+  },
+  "8935000002034": {
+    "index": 43,
+    "name": "Muối sấy I-ốt Sosal Group gói 1kg",
+    "top": [
+      [
+        0.673469387755102,
+        "muoi-tinh-say-bo-sung-i-ot-sosal-group-goi-1kg-202202160850504901.webp"
+      ],
+      [
+        0.44776119402985076,
+        "nuoc-ngot-coca-cola-zero-lon-320ml.webp"
+      ],
+      [
+        0.43636363636363634,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.43478260869565216,
+        "banh-mi-nhan-sua-chua-horsh-goi-110g.webp"
+      ],
+      [
+        0.4057971014492754,
+        "Bánh quy nhân kem vani Oreo gói 105g.webp"
+      ]
+    ],
+    "barcode": "8935000002034"
+  },
+  "8935000002035": {
+    "index": 44,
+    "name": "Nước mắm cao đạm Liên Thành nhãn bạc 30 độ đạm chai 500ml",
+    "top": [
+      [
+        0.6,
+        "nuoc-mam-lien-thanh-nhan-bac-600ml_202512021007571989.webp"
+      ],
+      [
+        0.5692307692307692,
+        "nuoc-mam-nam-ngu-phu-quoc-dam-dac-32-do-dam-chai-500ml_202608151114475312.webp"
+      ],
+      [
+        0.4745762711864407,
+        "nuoc-rua-tay-lifebuoy-bac-bao-ve-chai-450g_202606081421112358.webp"
+      ],
+      [
+        0.42,
+        "dau-an-thuong-hang-neptune-light-chai-1-lit.webp"
+      ],
+      [
+        0.3956043956043956,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ]
+    ],
+    "barcode": "8935000002035"
+  },
+  "8935000002036": {
+    "index": 45,
+    "name": "Ngũ cốc dinh dưỡng VinaCafé B_fast bịch 500g",
+    "top": [
+      [
+        0.5517241379310345,
+        "sua-dinh-duong-co-duong-vinamilk-bich-220ml.webp"
+      ],
+      [
+        0.5106382978723404,
+        "ngu-coc-vinacafe-bich-25g-20goi_202609231507314534.webp"
+      ],
+      [
+        0.5,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ],
+      [
+        0.4810126582278481,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ],
+      [
+        0.4594594594594595,
+        "nuoc-tinh-khiet-aquafina-500ml.jpg"
+      ]
+    ],
+    "barcode": "8935000002036"
+  },
+  "8935000002037": {
+    "index": 46,
+    "name": "Bột ngũ cốc ăn kiêng Việt Đài gói 525g",
+    "top": [
+      [
+        0.8,
+        "bot-ngu-coc-an-kieng-viet-dai-goi-525g_202606161112216416.webp"
+      ],
+      [
+        0.5135135135135135,
+        "Bánh quy nhân kem vani Oreo gói 105g.webp"
+      ],
+      [
+        0.4857142857142857,
+        "nuoc-tinh-khiet-aquafina-1_5-lit.webp"
+      ],
+      [
+        0.47058823529411764,
+        "nuoc-tinh-khiet-aquafina-500ml.jpg"
+      ],
+      [
+        0.47058823529411764,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ]
+    ],
+    "barcode": "8935000002037"
+  },
+  "8935000002038": {
+    "index": 47,
+    "name": "Yến mạch nguyên chất Yumfood hũ 800g",
+    "top": [
+      [
+        0.7912087912087912,
+        "yen-mach-nguyen-chat-yumfood-hu-800g-202010122210485418.webp"
+      ],
+      [
+        0.4827586206896552,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.4482758620689655,
+        "ma-dui-ga-cat-san-400g.webp"
+      ],
+      [
+        0.39436619718309857,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ],
+      [
+        0.36363636363636365,
+        "nuoc-tinh-khiet-aquafina-500ml.jpg"
+      ]
+    ],
+    "barcode": "8935000002038"
+  },
+  "8935000002039": {
+    "index": 48,
+    "name": "Bánh quy nhân kem vani Oreo gói 105g",
+    "top": [
+      [
+        1.0,
+        "Bánh quy nhân kem vani Oreo gói 105g.webp"
+      ],
+      [
+        0.6666666666666666,
+        "banh-mi-nhan-sua-chua-horsh-goi-110g.webp"
+      ],
+      [
+        0.42857142857142855,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ],
+      [
+        0.4166666666666667,
+        "ba-chi-bo-my-hot-pot-an-gia-food-goi-250g_202510021313330791.webp"
+      ],
+      [
+        0.41379310344827586,
+        "rau-muong-hat-goi-300g.jpg"
+      ]
+    ],
+    "barcode": "8935000002039"
+  },
+  "8935000002040": {
+    "index": 49,
+    "name": "Bánh chocopie Orion hộp 217.8g (6 cái)",
+    "top": [
+      [
+        0.4935064935064935,
+        "banh-choco-pie-6p-180g_202609211106594035.webp"
+      ],
+      [
+        0.3888888888888889,
+        "Bánh quy nhân kem vani Oreo gói 105g.webp"
+      ],
+      [
+        0.3877551020408163,
+        "banh-cracker-vi-rau-afc-dinh-duong-hop-172g-202407041549243018.webp"
+      ],
+      [
+        0.38235294117647056,
+        "nuoc-tinh-khiet-aquafina-1_5-lit.webp"
+      ],
+      [
+        0.38095238095238093,
+        "gao-deo-thom-gao-oi-tui-2kg.webp"
+      ]
+    ],
+    "barcode": "8935000002040"
+  },
+  "8935000002041": {
+    "index": 50,
+    "name": "Bánh cracker vị rau AFC Dinh Dưỡng hộp 172g",
+    "top": [
+      [
+        0.819047619047619,
+        "banh-cracker-vi-rau-afc-dinh-duong-hop-172g-202407041549243018.webp"
+      ],
+      [
+        0.45569620253164556,
+        "Bánh quy nhân kem vani Oreo gói 105g.webp"
+      ],
+      [
+        0.43037974683544306,
+        "banh-mi-nhan-sua-chua-horsh-goi-110g.webp"
+      ],
+      [
+        0.40860215053763443,
+        "ngu-coc-vinacafe-bich-25g-20goi_202609231507314534.webp"
+      ],
+      [
+        0.4,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ]
+    ],
+    "barcode": "8935000002041"
+  },
+  "8935000002042": {
+    "index": 51,
+    "name": "Kẹo mềm hương trái cây Alpenliebe 2Chew gói 84g",
+    "top": [
+      [
+        0.8070175438596491,
+        "keo-mem-huong-trai-cay-alpenliebe-2chew-goi-875g-202211171130397017.webp"
+      ],
+      [
+        0.41975308641975306,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ],
+      [
+        0.4057971014492754,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.4,
+        "mi-kokomi-tom-chua-cay-chanh-ot-goi-75g_202604010932376349.webp"
+      ],
+      [
+        0.4,
+        "duong-vang-thien-nhien-bien-hoa-goi-1kg_202611181606382906.webp"
+      ]
+    ],
+    "barcode": "8935000002042"
+  },
+  "8935000002043": {
+    "index": 52,
+    "name": "Kẹo ngậm không đường Mentos hương đào bạc hà hũ 17.5g",
+    "top": [
+      [
+        0.8387096774193549,
+        "keo-ngam-khong-duong-mentos-huong-dao-bac-ha-hu-175g_202609041502446573.webp"
+      ],
+      [
+        0.4583333333333333,
+        "sua-dinh-duong-co-duong-vinamilk-bich-220ml.webp"
+      ],
+      [
+        0.4578313253012048,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ],
+      [
+        0.4444444444444444,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ],
+      [
+        0.4444444444444444,
+        "loc-6-chai-nuoc-tang-luc-sting-huong-dau-500ml.webp"
+      ]
+    ],
+    "barcode": "8935000002043"
+  },
+  "8935000002044": {
+    "index": 53,
+    "name": "Trà Lipton Ice Tea chanh mật ong hộp 224g (16 gói x 12g)",
+    "top": [
+      [
+        0.40476190476190477,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ],
+      [
+        0.39473684210526316,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.3865546218487395,
+        "knorr-hat-nem-tt-xo-t-bo-sung-vita-400g-16-goi_202608241007035712.webp"
+      ],
+      [
+        0.38636363636363635,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ],
+      [
+        0.3838383838383838,
+        "ca-phe-sua-highlands-235ml-202202251722410625.webp"
+      ]
+    ],
+    "barcode": "8935000002044"
+  },
+  "8935000002045": {
+    "index": 54,
+    "name": "Trà Cozy hương đào hộp 50g (25 gói x 2g)",
+    "top": [
+      [
+        0.5,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.4657534246575342,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ],
+      [
+        0.4533333333333333,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ],
+      [
+        0.4307692307692308,
+        "gao-deo-thom-gao-oi-tui-2kg.webp"
+      ],
+      [
+        0.42857142857142855,
+        "ba-chi-bo-my-hot-pot-an-gia-food-goi-250g_202510021313330791.webp"
+      ]
+    ],
+    "barcode": "8935000002045"
+  },
+  "8935000002046": {
+    "index": 55,
+    "name": "Cà phê sữa G7 3 in 1 800g",
+    "top": [
+      [
+        0.5454545454545454,
+        "cai-be-dun-tui-400g.webp"
+      ],
+      [
+        0.4888888888888889,
+        "thit-heo-xay-cp-100g.jpg"
+      ],
+      [
+        0.46808510638297873,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.45901639344262296,
+        "banh-mi-nhan-sua-chua-horsh-goi-110g.webp"
+      ],
+      [
+        0.42857142857142855,
+        "ca-phe-sua-highlands-235ml-202202251722410625.webp"
+      ]
+    ],
+    "barcode": "8935000002046"
+  },
+  "8935000002047": {
+    "index": 56,
+    "name": "Cà phê sữa Highlands 235ml",
+    "top": [
+      [
+        0.7323943661971831,
+        "ca-phe-sua-highlands-235ml-202202251722410625.webp"
+      ],
+      [
+        0.45901639344262296,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ],
+      [
+        0.4406779661016949,
+        "ca-chua-trai-tu-60g-tro-len-clone.jpg"
+      ],
+      [
+        0.4166666666666667,
+        "Nước suối Satori 350ml.jpg"
+      ],
+      [
+        0.4,
+        "cai-be-dun-tui-400g.webp"
+      ]
+    ],
+    "barcode": "8935000002047"
+  },
+  "8935000002048": {
+    "index": 57,
+    "name": "Nước giặt OMO Matic Comfort cửa trước hương oải hương thư thái túi 2.1kg",
+    "top": [
+      [
+        0.8181818181818182,
+        "nuoc-giat-omo-matic-cua-truoc-huong-oai-huong-thu-thai-tui-21kg_202512150952147118.webp"
+      ],
+      [
+        0.5277777777777778,
+        "nuoc-giat-ariel-matic-cua-truoc-bung-toa-dam-me-305kg_202603061314595420.webp"
+      ],
+      [
+        0.5106382978723404,
+        "nuoc-xa-vai-comfort-hoa-trang-tinh-khoi-tui-23-lit_202604171149005846.webp"
+      ],
+      [
+        0.47706422018348627,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ],
+      [
+        0.42028985507246375,
+        "loc-4-hop-sua-chua-it-duong-th-true-yogurt-100g-202202162221051862.webp"
+      ]
+    ],
+    "barcode": "8935000002048"
+  },
+  "8935000002049": {
+    "index": 58,
+    "name": "Nước giặt Ariel chuyên gia cửa trước hương sen nhài túi 3.05kg",
+    "top": [
+      [
+        0.5833333333333334,
+        "nuoc-giat-omo-matic-cua-truoc-huong-oai-huong-thu-thai-tui-21kg_202512150952147118.webp"
+      ],
+      [
+        0.582089552238806,
+        "nuoc-giat-ariel-matic-cua-truoc-bung-toa-dam-me-305kg_202603061314595420.webp"
+      ],
+      [
+        0.4583333333333333,
+        "nuoc-ngot-coca-cola-zero-lon-320ml.webp"
+      ],
+      [
+        0.43478260869565216,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ],
+      [
+        0.42748091603053434,
+        "nuoc-xa-vai-comfort-hoa-trang-tinh-khoi-tui-23-lit_202604171149005846.webp"
+      ]
+    ],
+    "barcode": "8935000002049"
+  },
+  "8935000002050": {
+    "index": 59,
+    "name": "Nước rửa chén Sunlight khử mùi tanh matcha trà Nhật túi 1.9 lít",
+    "top": [
+      [
+        0.4716981132075472,
+        "dau-an-thuong-hang-neptune-light-chai-1-lit.webp"
+      ],
+      [
+        0.4421052631578947,
+        "nuoc-tinh-khiet-aquafina-1_5-lit.webp"
+      ],
+      [
+        0.43410852713178294,
+        "nuoc-xa-vai-gift-huong-nuoc-hoa-dreamy-tui-32kg_202610291252086448.webp"
+      ],
+      [
+        0.42758620689655175,
+        "nuoc-giat-omo-matic-cua-truoc-huong-oai-huong-thu-thai-tui-21kg_202512150952147118.webp"
+      ],
+      [
+        0.42424242424242425,
+        "nuoc-xa-vai-comfort-hoa-trang-tinh-khoi-tui-23-lit_202604171149005846.webp"
+      ]
+    ],
+    "barcode": "8935000002050"
+  },
+  "8935000002051": {
+    "index": 60,
+    "name": "Nước xả vải Comfort hoa trắng tinh khôi túi 2.3 lít",
+    "top": [
+      [
+        0.8333333333333334,
+        "nuoc-xa-vai-comfort-hoa-trang-tinh-khoi-tui-23-lit_202604171149005846.webp"
+      ],
+      [
+        0.5301204819277109,
+        "nuoc-tinh-khiet-aquafina-1_5-lit.webp"
+      ],
+      [
+        0.46616541353383456,
+        "nuoc-giat-omo-matic-cua-truoc-huong-oai-huong-thu-thai-tui-21kg_202512150952147118.webp"
+      ],
+      [
+        0.46153846153846156,
+        "nuoc-xa-vai-gift-huong-nuoc-hoa-dreamy-tui-32kg_202610291252086448.webp"
+      ],
+      [
+        0.45454545454545453,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ]
+    ],
+    "barcode": "8935000002051"
+  },
+  "8935000002052": {
+    "index": 61,
+    "name": "Nước xả vải Gift hương nước hoa Dreamy túi 3.2kg",
+    "top": [
+      [
+        0.8245614035087719,
+        "nuoc-xa-vai-gift-huong-nuoc-hoa-dreamy-tui-32kg_202610291252086448.webp"
+      ],
+      [
+        0.5384615384615384,
+        "Dầu gội hương nước hoa Romano Classic tóc chắc khoẻ 180g.webp"
+      ],
+      [
+        0.49572649572649574,
+        "nuoc-xa-vai-comfort-hoa-trang-tinh-khoi-tui-23-lit_202604171149005846.webp"
+      ],
+      [
+        0.48717948717948717,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ],
+      [
+        0.47058823529411764,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ]
+    ],
+    "barcode": "8935000002052"
+  },
+  "8935000002053": {
+    "index": 62,
+    "name": "Nước rửa tay Lifebuoy bạc bảo vệ chai 450ml",
+    "top": [
+      [
+        0.7884615384615384,
+        "nuoc-rua-tay-lifebuoy-bac-bao-ve-chai-450g_202606081421112358.webp"
+      ],
+      [
+        0.5384615384615384,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ],
+      [
+        0.4927536231884058,
+        "Nước suối number one 500ml.jpg"
+      ],
+      [
+        0.4482758620689655,
+        "nuoc-mam-nam-ngu-phu-quoc-dam-dac-32-do-dam-chai-500ml_202608151114475312.webp"
+      ],
+      [
+        0.417910447761194,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ]
+    ],
+    "barcode": "8935000002053"
+  },
+  "8935000002054": {
+    "index": 63,
+    "name": "Sữa tắm serum Dove Pro-Ceramide Radiance sáng da rạng rỡ hoa Sakura & muối hồng 500g",
+    "top": [
+      [
+        0.46357615894039733,
+        "sua-tam-dove-huong-hoa-ngot-ngao-hoa-anh-dao-500ml_202609141543549884.webp"
+      ],
+      [
+        0.375,
+        "kem-danh-rang-p-s-muoi-hong-va-hoa-cuc-230g_202606171518375120.webp"
+      ],
+      [
+        0.33783783783783783,
+        "nuoc-xa-vai-gift-huong-nuoc-hoa-dreamy-tui-32kg_202610291252086448.webp"
+      ],
+      [
+        0.3333333333333333,
+        "Dầu gội hương nước hoa Romano Classic tóc chắc khoẻ 180g.webp"
+      ],
+      [
+        0.3333333333333333,
+        "Băng vệ sinh Diana Super Night 4 miếng.webp"
+      ]
+    ],
+    "barcode": "8935000002054"
+  },
+  "8935000002055": {
+    "index": 64,
+    "name": "Dầu gội hương nước hoa Romano Classic tóc chắc khoẻ 180g",
+    "top": [
+      [
+        1.0,
+        "Dầu gội hương nước hoa Romano Classic tóc chắc khoẻ 180g.webp"
+      ],
+      [
+        0.48484848484848486,
+        "dau-an-thuong-hang-neptune-light-chai-1-lit.webp"
+      ],
+      [
+        0.45901639344262296,
+        "nuoc-xa-vai-gift-huong-nuoc-hoa-dreamy-tui-32kg_202610291252086448.webp"
+      ],
+      [
+        0.45161290322580644,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ],
+      [
+        0.4186046511627907,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ]
+    ],
+    "barcode": "8935000002055"
+  },
+  "8935000002056": {
+    "index": 65,
+    "name": "Kem đánh răng P/S trắng răng muối hồng và hoa cúc 230g",
+    "top": [
+      [
+        0.7413793103448276,
+        "kem-danh-rang-p-s-muoi-hong-va-hoa-cuc-230g_202606171518375120.webp"
+      ],
+      [
+        0.44,
+        "loc-6-chai-nuoc-tang-luc-sting-huong-dau-500ml.webp"
+      ],
+      [
+        0.4329896907216495,
+        "sua-dinh-duong-co-duong-vinamilk-bich-220ml.webp"
+      ],
+      [
+        0.42105263157894735,
+        "rau-muong-hat-goi-300g.jpg"
+      ],
+      [
+        0.41379310344827586,
+        "banh-cracker-vi-rau-afc-dinh-duong-hop-172g-202407041549243018.webp"
+      ]
+    ],
+    "barcode": "8935000002056"
+  },
+  "8935000002057": {
+    "index": 66,
+    "name": "Kem đánh răng Colgate MaxFresh tinh chất than tre cho hơi thở thơm mát và làm trắng răng 225g tặng bàn chải đánh răng lông mềm",
+    "top": [
+      [
+        0.49107142857142855,
+        "bo-ban-chai-danh-rang-va-kem-danh-rang-colgate-maxfresh-tinh-chat-than-tre-225g_202606181118200609.webp"
+      ],
+      [
+        0.3404255319148936,
+        "kem-danh-rang-p-s-muoi-hong-va-hoa-cuc-230g_202606171518375120.webp"
+      ],
+      [
+        0.27906976744186046,
+        "loc-6-chai-nuoc-tang-luc-sting-huong-dau-500ml.webp"
+      ],
+      [
+        0.27692307692307694,
+        "nuoc-xa-vai-comfort-hoa-trang-tinh-khoi-tui-23-lit_202604171149005846.webp"
+      ],
+      [
+        0.27672955974842767,
+        "ca-chua-trai-tu-60g-tro-len-clone.jpg"
+      ]
+    ],
+    "barcode": "8935000002057"
+  },
+  "8935000002058": {
+    "index": 67,
+    "name": "Dao cạo râu Gillette Vector 3",
+    "top": [
+      [
+        0.5263157894736842,
+        "bo-dao-cao-gillette-vector-3-1-can-6-luoi-clone_202601291527530958.webp"
+      ],
+      [
+        0.42105263157894735,
+        "nuoc-ngot-sprite-sleek-330ml.webp"
+      ],
+      [
+        0.36363636363636365,
+        "hop-10-trung-ga-tuoi-tfood.jpg"
+      ],
+      [
+        0.35294117647058826,
+        "ma-dui-ga-cat-san-400g.webp"
+      ],
+      [
+        0.3492063492063492,
+        "Mì Hảo Hảo vị tôm chua cay gói 75g.webp"
+      ]
+    ],
+    "barcode": "8935000002058"
+  },
+  "8935000002059": {
+    "index": 68,
+    "name": "Nước xả cho bé Comfort với công thức riêng dịu nhẹ cho da nhạy cảm 10 góix20ml",
+    "top": [
+      [
+        0.8914285714285715,
+        "nuoc-xa-cho-be-comfort-voi-cong-thuc-rieng-diu-nhe-cho-da-nhay-cam-10-goix20ml-202407091448459704.webp"
+      ],
+      [
+        0.47619047619047616,
+        "nuoc-xa-vai-comfort-hoa-trang-tinh-khoi-tui-23-lit_202604171149005846.webp"
+      ],
+      [
+        0.4105960264900662,
+        "nuoc-mam-nam-ngu-phu-quoc-dam-dac-32-do-dam-chai-500ml_202608151114475312.webp"
+      ],
+      [
+        0.4,
+        "sua-dac-co-duong-ong-tho-do-tuyp-165g.webp"
+      ],
+      [
+        0.38235294117647056,
+        "duong-vang-thien-nhien-bien-hoa-goi-1kg_202611181606382906.webp"
+      ]
+    ],
+    "barcode": "8935000002059"
+  },
+  "8935000002060": {
+    "index": 69,
+    "name": "Băng vệ sinh Diana Super Night 4 miếng",
+    "top": [
+      [
+        1.0,
+        "Băng vệ sinh Diana Super Night 4 miếng.webp"
+      ],
+      [
+        0.43243243243243246,
+        "banh-mi-nhan-sua-chua-horsh-goi-110g.webp"
+      ],
+      [
+        0.4,
+        "nuoc-tinh-khiet-aquafina-1_5-lit.webp"
+      ],
+      [
+        0.37037037037037035,
+        "thung-12-chai-tra-chanh-tea-plus-yuzu-1-lit.webp"
+      ],
+      [
+        0.35294117647058826,
+        "nuoc-tinh-khiet-aquafina-500ml.jpg"
+      ]
+    ],
+    "barcode": "8935000002060"
+  },
+  "8935000002061": {
+    "index": 70,
+    "name": "10 cuộn giấy vệ sinh Bless You À La Vie 2 lớp",
+    "top": [
+      [
+        0.8256880733944955,
+        "10-cuon-giay-ve-sinh-bless-you-a-la-vie-2-lop-202202161537441980.webp"
+      ],
+      [
+        0.4090909090909091,
+        "thung-12-chai-tra-chanh-tea-plus-yuzu-1-lit.webp"
+      ],
+      [
+        0.3855421686746988,
+        "Băng vệ sinh Diana Super Night 4 miếng.webp"
+      ],
+      [
+        0.37735849056603776,
+        "10-goi-khan-giay-bo-tui-pulppy-3-lop-10-to-202401121601320680.webp"
+      ],
+      [
+        0.37681159420289856,
+        "nuoc-khoang-la-vie-500ml.webp"
+      ]
+    ],
+    "barcode": "8935000002061"
+  },
+  "8935000002062": {
+    "index": 71,
+    "name": "K10 gói khăn giấy bỏ túi Pulppy 3 lớp 10 tờ",
+    "top": [
+      [
+        0.8076923076923077,
+        "10-goi-khan-giay-bo-tui-pulppy-3-lop-10-to-202401121601320680.webp"
+      ],
+      [
+        0.42990654205607476,
+        "10-cuon-giay-ve-sinh-bless-you-a-la-vie-2-lop-202202161537441980.webp"
+      ],
+      [
+        0.3953488372093023,
+        "thung-12-chai-tra-chanh-tea-plus-yuzu-1-lit.webp"
+      ],
+      [
+        0.36363636363636365,
+        "nuoc-ngot-coca-cola-zero-lon-320ml.webp"
+      ],
+      [
+        0.35185185185185186,
+        "muoi-tinh-say-bo-sung-i-ot-sosal-group-goi-1kg-202202160850504901.webp"
+      ]
+    ],
+    "barcode": "8935000002062"
+  },
+  "8935000002063": {
+    "index": 72,
+    "name": "Vỉ 4 viên pin tiểu AAA Panasonic Alkaline LR03T/4BPKV (LR03T/4B-V)",
+    "top": [
+      [
+        0.8707482993197279,
+        "vi-4-vien-pin-tieu-aaa-panasonic-alkaline-lr03t-4bpkv-lr03t-4b-v-202012231440164877.webp"
+      ],
+      [
+        0.36065573770491804,
+        "duong-vang-thien-nhien-bien-hoa-goi-1kg_202611181606382906.webp"
+      ],
+      [
+        0.3364485981308411,
+        "dau-an-thuong-hang-neptune-light-chai-1-lit.webp"
+      ],
+      [
+        0.31666666666666665,
+        "Dầu gội hương nước hoa Romano Classic tóc chắc khoẻ 180g.webp"
+      ],
+      [
+        0.2916666666666667,
+        "nuoc-tinh-khiet-aquafina-1_5-lit.webp"
+      ]
+    ],
+    "barcode": "8935000002063"
+  },
+  "8935000002064": {
+    "index": 73,
+    "name": "Thịt đùi heo C.P",
+    "top": [
+      [
+        0.6111111111111112,
+        "thit-heo-xay-cp-100g.jpg"
+      ],
+      [
+        0.5490196078431373,
+        "thit-dui-heo-1kg_202601080926167241.webp"
+      ],
+      [
+        0.42105263157894735,
+        "ma-dui-ga-cat-san-400g.webp"
+      ],
+      [
+        0.4166666666666667,
+        "nuoc-tinh-khiet-aquafina-1_5-lit.webp"
+      ],
+      [
+        0.3902439024390244,
+        "thuc-uong-dd-milo-115ml-4.webp"
+      ]
+    ],
+    "barcode": "8935000002064"
+  },
+  "8935000002065": {
+    "index": 74,
+    "name": "Ba chỉ bò Mỹ Hot pot An Gia Food gói 250g",
+    "top": [
+      [
+        0.8118811881188119,
+        "ba-chi-bo-my-hot-pot-an-gia-food-goi-250g_202510021313330791.webp"
+      ],
+      [
+        0.5194805194805194,
+        "Bánh quy nhân kem vani Oreo gói 105g.webp"
+      ],
+      [
+        0.4421052631578947,
+        "bot-ngot-ajinomoto-hat-lon-goi-454g_202511031327519972.webp"
+      ],
+      [
+        0.4411764705882353,
+        "gao-deo-thom-gao-oi-tui-2kg.webp"
+      ],
+      [
+        0.4225352112676056,
+        "gao-ngon-bach-hoa-xanh-tui-5kg.webp"
+      ]
+    ],
+    "barcode": "8935000002065"
+  },
+  "8935000002066": {
+    "index": 75,
+    "name": "Cá basa phi lê đông lạnh",
+    "top": [
+      [
+        0.5573770491803278,
+        "ca-basa-phi-le-1kg_202506211128510969.webp"
+      ],
+      [
+        0.4406779661016949,
+        "nuoc-c2-tra-xanh-huong-chanh-500-ml.webp"
+      ],
+      [
+        0.42105263157894735,
+        "ca-chua-trai-tu-60g-tro-len-clone.jpg"
+      ],
+      [
+        0.4186046511627907,
+        "cai-be-dun-tui-400g.webp"
+      ],
+      [
+        0.41509433962264153,
+        "Lốc 5 chai sửa lên men Yakult.jpg"
+      ]
+    ],
+    "barcode": "8935000002066"
+  }
+}
