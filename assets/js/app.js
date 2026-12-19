@@ -52,6 +52,7 @@ const demoUsers={
   quanly:{id:1,username:'quanly',name:'Nguyễn Minh Quản',role:'Quản lý'},
   nhanvien:{id:2,username:'nhanvien',name:'Trần Thu Hằng',role:'Nhân viên bán hàng'}
 };
+const staticAccountKey='bhxStaticAccounts';
 let paidInvoices = [
   ['HD000128','23/07/2026 08:42','Nguyễn Thị Lan','Trần Thu Hằng','Tiền mặt','275.025 ₫','Đã thanh toán'],
   ['HD000127','23/07/2026 08:18','Khách vãng lai','Trần Thu Hằng','Ví điện tử','96.500 ₫','Đã thanh toán'],
@@ -122,6 +123,20 @@ function apiEndpoint(){
 function usesStaticData(){
   return typeof location!=='undefined'&&(location.protocol==='file:'||(location.hostname.endsWith('.github.io')&&!hasRemoteApi()));
 }
+function readStaticAccounts(){
+  const saved=localStorage.getItem(staticAccountKey);
+  if(saved===null)return [];
+  try{
+    const accounts=JSON.parse(saved);
+    if(!Array.isArray(accounts))throw new Error();
+    return accounts;
+  }catch{
+    throw new Error('Dữ liệu tài khoản trên trình duyệt bị lỗi. Hãy sao lưu hoặc xóa dữ liệu trang rồi tạo lại tài khoản.');
+  }
+}
+function writeStaticAccounts(accounts){
+  localStorage.setItem(staticAccountKey,JSON.stringify(accounts));
+}
 function startUserSession(user){
   document.getElementById('loginPage').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
@@ -137,6 +152,15 @@ function startUserSession(user){
 function init(){
   const savedStaticProducts=JSON.parse(localStorage.getItem('bhxStaticProducts')||'null');
   if(Array.isArray(savedStaticProducts)&&savedStaticProducts.length)products=savedStaticProducts.map(p=>({...p}));
+  const savedStaticCategories=JSON.parse(localStorage.getItem('bhxStaticCategories')||'null');
+  if(Array.isArray(savedStaticCategories))categories=savedStaticCategories;
+  const savedStaticPromotions=JSON.parse(localStorage.getItem('bhxStaticPromotions')||'null');
+  if(Array.isArray(savedStaticPromotions))promotions=savedStaticPromotions;
+  const savedStaticEmployees=JSON.parse(localStorage.getItem('bhxStaticEmployees')||'{}');
+  staticBaseEmployees.forEach((employee,index)=>{
+    const saved=savedStaticEmployees[String(index+1)];
+    if(Array.isArray(saved))staticBaseEmployees[index]=saved;
+  });
   const app=document.getElementById('app');
   if(app && !app.classList.contains('hidden')){
     const currentUser=JSON.parse(localStorage.getItem('bhxCurrentUser')||'{}');
@@ -174,8 +198,21 @@ async function login(e){
     return;
   }
   if(usesStaticData()){
-    if(password==='Bhx@123'&&demoUsers[username])startUserSession(demoUsers[username]);
-    else document.getElementById('loginError').textContent='Bản GitHub Pages chưa được kết nối Node API. Cần cấu hình API Railway để đăng nhập tài khoản MySQL.';
+    try{
+      const account=readStaticAccounts().find(item=>item.username===username);
+      if(account&&[1,2].includes(Number(account.status))&&
+        await window.BHXStaticAuth.verifyPassword(password,account.passwordCredential)){
+        startUserSession({id:account.id,username:account.username,name:account.name,role:account.role});
+        return;
+      }
+      if(password==='Bhx@123'&&demoUsers[username]){
+        startUserSession(demoUsers[username]);
+        return;
+      }
+      document.getElementById('loginError').textContent='Tên đăng nhập hoặc mật khẩu không đúng.';
+    }catch(error){
+      document.getElementById('loginError').textContent=error.message||'Không thể đăng nhập trên trình duyệt này.';
+    }
     return;
   }
   try{
@@ -279,6 +316,10 @@ async function staticApiFallback(action,data={}){
   if(action==='categories'){
     return {success:true,items:categories.map((name,i)=>({MaDanhMuc:i+1,TenDanhMuc:name}))};
   }
+  if(action==='category_save'){
+    localStorage.setItem('bhxStaticCategories',JSON.stringify(categories));
+    return {success:true};
+  }
   if(action==='promotions'){
     return {success:true,items:promotions.map((p,i)=>({
       MaKM:Number(p[8]||i+1),TenKM:p[1],TenLoaiKM:p[2],PhanTramGiam:String(p[3]).replace('%',''),
@@ -286,14 +327,72 @@ async function staticApiFallback(action,data={}){
       DanhMuc:(p[9]||[]).map((id,index)=>({MaDanhMuc:id,TenDanhMuc:(p[10]||[])[index]||''}))
     }))};
   }
+  if(action==='promotion_save'){
+    localStorage.setItem('bhxStaticPromotions',JSON.stringify(promotions));
+    return {success:true};
+  }
   if(action==='employees'){
     const baseItems=staticBaseEmployees.map((e,i)=>({
       MaNV:i+1,MaTK:i+1,TenNV:e[1],SDT:e[2],DiaChi:e[3]||'',TenNhom:e[4]||'',TenDangNhap:i===0?'quanly':i===1?'nhanvien':'',TenTrangThaiNV:e[5]||''
     }));
-    return {success:true,items:baseItems};
+    const localItems=readStaticAccounts().map(account=>({
+      MaNV:account.id,MaTK:account.id,TenNV:account.name,SDT:account.phone,DiaChi:account.address||'',
+      TenNhom:account.role,TenDangNhap:account.username,TenTrangThaiNV:account.statusName
+    }));
+    return {success:true,items:[...baseItems,...localItems]};
   }
   if(action==='employee_save'){
-    throw new Error('Bản tĩnh chưa kết nối API nên không thể lưu tài khoản vào MySQL. Cấu hình Node API trên Railway để dùng chức năng này.');
+    const name=String(data.name||'').trim();
+    const phone=String(data.phone||'').trim();
+    const username=String(data.username||'').trim();
+    const password=String(data.password||'');
+    const address=String(data.address||'').trim();
+    const role=String(data.role||'');
+    const status=Number(data.status);
+    const statusNames=['Đang làm việc','Thử việc','Tạm nghỉ','Đã nghỉ việc'];
+    if(name.length<2||name.length>100)throw new Error('Họ tên phải từ 2 đến 100 ký tự.');
+    if(!/^0[35789][0-9]{8}$/.test(phone))throw new Error('Số điện thoại di động Việt Nam không hợp lệ.');
+    if(!/^[a-zA-Z0-9_]{4,50}$/.test(username))throw new Error('Tên đăng nhập phải từ 4 đến 50 ký tự, không dấu và không khoảng trắng.');
+    if(password.length<6||password.length>50||password.trim()!==password||/\s/.test(password))throw new Error('Mật khẩu phải từ 6 đến 50 ký tự và không chứa khoảng trắng.');
+    if(!['Nhân viên bán hàng','Quản lý'].includes(role))throw new Error('Nhóm quyền không hợp lệ.');
+    if(!Number.isInteger(status)||status<1||status>statusNames.length)throw new Error('Trạng thái nhân viên không hợp lệ.');
+    if(address.length>200)throw new Error('Địa chỉ nhân viên không được quá 200 ký tự.');
+    const accounts=readStaticAccounts();
+    if(demoUsers[username]||accounts.some(account=>account.username===username))throw new Error('Tên đăng nhập đã tồn tại.');
+    if(staticBaseEmployees.some(employee=>employee[2]===phone)||accounts.some(account=>account.phone===phone))throw new Error('Số điện thoại nhân viên đã tồn tại.');
+    const id=Math.max(staticBaseEmployees.length,...accounts.map(account=>Number(account.id)||0))+1;
+    const passwordCredential=await window.BHXStaticAuth.createPasswordCredential(password);
+    accounts.push({id,name,phone,address,username,role,status,statusName:statusNames[status-1],passwordCredential});
+    writeStaticAccounts(accounts);
+    return {success:true,id};
+  }
+  if(action==='employee_update'){
+    const id=Number(data.id);
+    const status=Number(data.status);
+    const statusNames=['Đang làm việc','Thử việc','Tạm nghỉ','Đã nghỉ việc'];
+    if(!Number.isInteger(id)||id<1)throw new Error('Mã nhân viên không hợp lệ.');
+    if(!Number.isInteger(status)||status<1||status>statusNames.length)throw new Error('Trạng thái nhân viên không hợp lệ.');
+    const accountList=readStaticAccounts();
+    const account=accountList.find(item=>Number(item.id)===id);
+    if(account){
+      account.name=String(data.name||account.name).trim();
+      account.phone=String(data.phone||account.phone).trim();
+      account.address=String(data.address||account.address||'').trim();
+      account.status=status;
+      account.statusName=statusNames[status-1];
+      writeStaticAccounts(accountList);
+    }else{
+      const employee=staticBaseEmployees[id-1];
+      if(!employee)throw new Error('Không tìm thấy nhân viên.');
+      employee[1]=String(data.name||employee[1]).trim();
+      employee[2]=String(data.phone||employee[2]).trim();
+      employee[3]=String(data.address||employee[3]||'').trim();
+      employee[5]=statusNames[status-1];
+      const saved=JSON.parse(localStorage.getItem('bhxStaticEmployees')||'{}');
+      saved[String(id)]=employee;
+      localStorage.setItem('bhxStaticEmployees',JSON.stringify(saved));
+    }
+    return {success:true};
   }
   if(action==='receipt'){
     const productId=Number(data.product_id);
