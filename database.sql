@@ -198,3 +198,8 @@ INSERT INTO LOAI_KHUYEN_MAI VALUES (1,'Giảm theo hóa đơn'),(2,'Giảm theo 
 INSERT INTO PHUONG_THUC_THANH_TOAN VALUES (1,'Tiền mặt'),(2,'Ví điện tử'),(3,'Thẻ ngân hàng');
 INSERT INTO TRANG_THAI_HOA_DON VALUES (1,'Đã thanh toán'),(2,'Đã hủy');
 INSERT INTO HANG_THANH_VIEN VALUES (1,'Chưa có hạng',0),(2,'Bạc',10000),(3,'Vàng',30000);
+INSERT IGNORE INTO DANH_MUC_SP (TenDanhMuc) VALUES
+('Gạo & thực phẩm khô'),('Nước giải khát'),('Trứng & thịt'),('Sữa & sữa chua'),
+('Mì & ăn liền'),('Dầu ăn & gia vị'),('Ăn sáng & ngũ cốc'),('Bánh kẹo'),
+('Trà & cà phê'),('Vệ sinh gia đình'),('Chăm sóc cá nhân'),('Giấy & khăn'),
+('Điện gia dụng'),('Thịt & đông lạnh'),('Bánh & bơ sữa'),('Rau củ quả');

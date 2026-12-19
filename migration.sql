@@ -47,6 +47,11 @@ INSERT IGNORE INTO DANH_MUC_SP (MaDanhMuc, TenDanhMuc) VALUES
 (1,'Gạo & thực phẩm khô'),(2,'Nước giải khát'),(3,'Trứng & thịt'),
 (4,'Sữa'),(5,'Mì & ăn liền'),(6,'Gia vị'),(7,'Bánh & bơ sữa'),(8,'Rau củ quả');
 
+INSERT IGNORE INTO DANH_MUC_SP (TenDanhMuc) VALUES
+('Sữa & sữa chua'),('Dầu ăn & gia vị'),('Ăn sáng & ngũ cốc'),
+('Bánh kẹo'),('Trà & cà phê'),('Vệ sinh gia đình'),('Chăm sóc cá nhân'),
+('Giấy & khăn'),('Điện gia dụng'),('Thịt & đông lạnh');
+
 INSERT IGNORE INTO NHAN_VIEN
 (MaNV,TenNV,SDT,NgayVaoLam,FK_MaDonVi,FK_MaTrangThaiNV) VALUES
 (1,'Nguyễn Minh Quản','0901111111','2026-01-01',1,1),
