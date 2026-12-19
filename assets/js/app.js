@@ -207,10 +207,15 @@ function staticApiFallback(action,data={}){
     return {success:true,invoice_id:invoiceId,total:0,points:0};
   }
   if(action==='invoices'){
-    return {success:true,items:paidInvoices.map((r,i)=>({
-      SoHD:128-i,NgayLap:'2026-12-19 '+(i===0?'08:42':i===1?'08:18':'20:11'),
-      TenKH:r[2],SDT:'',TenNV:r[3],TenPhuongThuc:r[4],TenTrangThaiHD:'Đã thanh toán',TongThanhToan:r[5].replace(/\D/g,'')
-    }))};
+    const staticData=window.STATIC_DEMO_DATA;
+    if(staticData){
+      const items=[];
+      (staticData.days||[]).slice().reverse().forEach(day=>{
+        (staticData.invoices?.[day]||[]).forEach(invoice=>items.push(invoice));
+      });
+      return {success:true,items:items.slice(0,335)};
+    }
+    return {success:true,items:[]};
   }
   if(action==='report'){
     const staticData=window.STATIC_DEMO_DATA;

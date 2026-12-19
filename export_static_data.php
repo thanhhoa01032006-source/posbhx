@@ -12,6 +12,21 @@ $days=[
 
 $reports=[];
 $shifts=[];
+$invoiceStmt=$pdo->prepare('SELECT hd.SoHD,hd.NgayLap,COALESCE(kh.TenKH,\'Khách vãng lai\') TenKH,
+        COALESCE(kh.SDT,\'\') SDT,nv.TenNV,pt.TenPhuongThuc,tt.TenTrangThaiHD,hd.TongThanhToan
+    FROM HOA_DON hd
+    JOIN NHAN_VIEN nv ON nv.MaNV=hd.FK_MaNV
+    JOIN PHUONG_THUC_THANH_TOAN pt ON pt.MaPhuongThuc=hd.FK_MaPhuongThuc
+    JOIN TRANG_THAI_HOA_DON tt ON tt.MaTrangThaiHD=hd.FK_MaTrangThaiHD
+    LEFT JOIN KHACH_HANG kh ON kh.MaKH=hd.FK_MaKH
+    WHERE DATE(hd.NgayLap)=?
+    ORDER BY hd.NgayLap DESC');
+
+$invoiceMap=[];
+foreach($days as $day){
+    $invoiceStmt->execute([$day]);
+    $invoiceMap[$day]=$invoiceStmt->fetchAll();
+}
 
 foreach($days as $day){
     $summaryStmt=$pdo->prepare('SELECT COUNT(*) invoiceCount,COALESCE(SUM(TongThanhToan),0) revenue FROM HOA_DON WHERE FK_MaTrangThaiHD=1 AND DATE(NgayLap)=?');
@@ -41,7 +56,7 @@ foreach($days as $day){
     $shifts[$day]=$shiftStmt->fetchAll();
 }
 
-$json=json_encode(['days'=>$days,'reports'=>$reports,'shifts'=>$shifts],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+$json=json_encode(['days'=>$days,'reports'=>$reports,'shifts'=>$shifts,'invoices'=>$invoiceMap],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 file_put_contents(__DIR__.'/assets/js/static-demo-data.js','window.STATIC_DEMO_DATA = '.$json.';');
 
 header('Content-Type: application/json; charset=utf-8');
