@@ -409,7 +409,17 @@ if($action==='invoices'){
     if($from!==''&&$to!==''){$sql.=' AND DATE(hd.NgayLap)>=? AND DATE(hd.NgayLap)<=?';$params[]=$from;$params[]=$to;}
     $sql.=' ORDER BY hd.NgayLap DESC LIMIT 100';
     $stmt=$pdo->prepare($sql);$stmt->execute($params);
-    json_response(['success'=>true,'items'=>$stmt->fetchAll()]);
+    $items=$stmt->fetchAll();
+    $detailStmt=$pdo->prepare('SELECT sp.TenSP,ct.SoLuong,ct.DonGia,ct.TienGiam,ct.ThanhTien
+        FROM CHI_TIET_HOA_DON ct JOIN SAN_PHAM sp ON sp.MaSP=ct.FK_MaSP
+        WHERE ct.FK_SoHD=? ORDER BY sp.TenSP');
+    foreach($items as &$item){
+        $detailStmt->execute([(int)$item['SoHD']]);
+        $item['ChiTiet']=$detailStmt->fetchAll();
+        $item['DiemTichLuy']=intdiv((int)$item['TongThanhToan'],100);
+    }
+    unset($item);
+    json_response(['success'=>true,'items'=>$items]);
 }
 
 if($action==='report'){

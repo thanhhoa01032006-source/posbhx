@@ -286,7 +286,13 @@ function staticApiFallback(action,data={}){
     localStorage.setItem('bhxStaticCustomers',JSON.stringify(staticCustomers));
     const paymentName=data.payment==1?'Tiền mặt':data.payment==2?'Ví điện tử':'Thẻ ngân hàng';
     const localInvoices=JSON.parse(localStorage.getItem('bhxStaticInvoices')||'[]');
-    localInvoices.unshift({SoHD:invoiceId,NgayLap:new Date().toISOString().slice(0,19).replace('T',' '),TenKH:customer?.TenKH||'Khách vãng lai',SDT:customer?.SDT||'',TenNV:'Trần Thu Hằng',TenPhuongThuc:paymentName,TenTrangThaiHD:'Đã thanh toán',TongThanhToan:total,DiemTichLuy:points});
+    const details=cartItems.map(line=>{
+      const product=products.find(p=>p.id===Number(line.id));
+      const qty=Number(line.qty||0);
+      const price=Number(product?.price||0);
+      return {TenSP:product?.name||'Sản phẩm',SoLuong:qty,DonGia:price,TienGiam:0,ThanhTien:price*qty};
+    });
+    localInvoices.unshift({SoHD:invoiceId,NgayLap:new Date().toISOString().slice(0,19).replace('T',' '),TenKH:customer?.TenKH||'Khách vãng lai',SDT:customer?.SDT||'',TenNV:'Trần Thu Hằng',TenPhuongThuc:paymentName,TenTrangThaiHD:'Đã thanh toán',TongThanhToan:total,DiemTichLuy:points,ChiTiet:details});
     localStorage.setItem('bhxStaticInvoices',JSON.stringify(localInvoices));
     return {success:true,invoice_id:invoiceId,total,points};
   }
@@ -951,19 +957,26 @@ function renderInvoices(){
     paidInvoices=result.items.map(h=>[
       'HD'+String(h.SoHD).padStart(6,'0'),
       new Date(h.NgayLap).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
-      h.TenKH,h.TenNV,h.TenPhuongThuc,formatMoney(Number(h.TongThanhToan)),h.DiemTichLuy??Math.floor(Number(h.TongThanhToan)/100),h.TenTrangThaiHD
+      h.TenKH,h.TenNV,h.TenPhuongThuc,formatMoney(Number(h.TongThanhToan)),h.DiemTichLuy??Math.floor(Number(h.TongThanhToan)/100),h.TenTrangThaiHD,h.ChiTiet||[]
     ]);
-    document.getElementById('invoiceTableWrap').innerHTML=`<table><thead><tr><th>Số hóa đơn</th><th>Ngày lập</th><th>Khách hàng</th><th>Nhân viên</th><th>Thanh toán</th><th>Tổng tiền</th><th>Điểm tích lũy</th><th>Trạng thái</th><th></th></tr></thead><tbody>${paidInvoices.map(r=>`<tr>${r.map((v,i)=>i===7?`<td><span class="tag green">${v}</span></td>`:`<td>${v}</td>`).join('')}<td><button class="secondary-button" style="height:30px" onclick="viewInvoice('${r[0]}')">Xem</button></td></tr>`).join('')}</tbody></table>`;
+    document.getElementById('invoiceTableWrap').innerHTML=`<table><thead><tr><th>Số hóa đơn</th><th>Ngày lập</th><th>Khách hàng</th><th>Nhân viên</th><th>Thanh toán</th><th>Tổng tiền</th><th>Điểm tích lũy</th><th>Trạng thái</th><th></th></tr></thead><tbody>${paidInvoices.map(r=>`<tr>${r.slice(0,8).map((v,i)=>i===7?`<td><span class="tag green">${v}</span></td>`:`<td>${v}</td>`).join('')}<td><button class="secondary-button" style="height:30px" onclick="viewInvoice('${r[0]}')">Xem</button></td></tr>`).join('')}</tbody></table>`;
     setupTableSearch();
   }).catch(error=>toast(error.message,true));
 }
 function viewInvoice(id){
   const invoice=paidInvoices.find(r=>r[0]===id);
-  openModal('Chi tiết '+id,`<div class="summary-row"><span>Khách hàng</span><strong>${esc(invoice?.[2]||'Khách vãng lai')}</strong></div><div class="summary-row"><span>Nhân viên</span><strong>${esc(invoice?.[3]||'')}</strong></div><div class="summary-row"><span>Phương thức thanh toán</span><strong>${esc(invoice?.[4]||'')}</strong></div><div class="summary-row"><span>Điểm tích lũy của hóa đơn</span><strong>${esc(invoice?.[6]||0)} điểm</strong></div><div class="summary-row total"><span>Tổng thanh toán</span><strong>${esc(invoice?.[5]||'0 ₫')}</strong></div>`,
+  const details=Array.isArray(invoice?.[8])?invoice[8]:[];
+  const detailRows=details.length?details.map(line=>`
+    <div class="summary-row" style="align-items:flex-start">
+      <div><strong>${esc(line.TenSP)}</strong><br><small>SL: ${Number(line.SoLuong)} × ${formatMoney(Number(line.DonGia))}</small></div>
+      <div style="text-align:right"><small>Giảm: ${formatMoney(Number(line.TienGiam))}</small><br><strong>Thành tiền: ${formatMoney(Number(line.ThanhTien))}</strong></div>
+    </div>`).join(''):`<div class="summary-row"><span>Chi tiết mặt hàng</span><strong>Không có dữ liệu dòng</strong></div>`;
+  openModal('Chi tiết '+id,`<div class="summary-row"><span>Khách hàng</span><strong>${esc(invoice?.[2]||'Khách vãng lai')}</strong></div><div class="summary-row"><span>Nhân viên</span><strong>${esc(invoice?.[3]||'')}</strong></div><div class="summary-row"><span>Phương thức thanh toán</span><strong>${esc(invoice?.[4]||'')}</strong></div>${detailRows}<div class="summary-row"><span>Điểm tích lũy của hóa đơn</span><strong>${esc(invoice?.[6]||0)} điểm</strong></div><div class="summary-row total"><span>Tổng thanh toán</span><strong>${esc(invoice?.[5]||'0 ₫')}</strong></div>`,
     ()=>{
       const printWindow=window.open('','_blank');
       if(!printWindow){toast('Trình duyệt đã chặn cửa sổ in hóa đơn.',true);return}
-      printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(id)}</title><style>body{font-family:Arial;padding:24px}table{width:100%;border-collapse:collapse}td{padding:8px;border-bottom:1px solid #ddd}.total{font-size:18px;font-weight:bold}</style></head><body><h2>Bách Hóa Xanh POS</h2><p>Hóa đơn: ${esc(id)}</p><table><tr><td>Khách hàng</td><td>${esc(invoice?.[2]||'Khách vãng lai')}</td></tr><tr><td>Nhân viên</td><td>${esc(invoice?.[3]||'')}</td></tr><tr><td>Phương thức</td><td>${esc(invoice?.[4]||'')}</td></tr><tr class="total"><td>Tổng thanh toán</td><td>${esc(invoice?.[5]||'0 ₫')}</td></tr></table><script>window.onload=()=>window.print()<\/script></body></html>`);
+      const printDetails=details.map(line=>`<tr><td>${esc(line.TenSP)}</td><td>${Number(line.SoLuong)} × ${formatMoney(Number(line.DonGia))}</td><td>${formatMoney(Number(line.TienGiam))}</td><td>${formatMoney(Number(line.ThanhTien))}</td></tr>`).join('');
+      printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(id)}</title><style>body{font-family:Arial;padding:24px}table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid #ddd}.total{font-size:18px;font-weight:bold}</style></head><body><h2>Bách Hóa Xanh POS</h2><p>Hóa đơn: ${esc(id)}</p><p>Khách hàng: ${esc(invoice?.[2]||'Khách vãng lai')}<br>Nhân viên: ${esc(invoice?.[3]||'')}<br>Phương thức: ${esc(invoice?.[4]||'')}</p><table><thead><tr><th>Sản phẩm</th><th>Số lượng / đơn giá</th><th>Giảm</th><th>Thành tiền</th></tr></thead><tbody>${printDetails}</tbody></table><p class="total">Điểm tích lũy hóa đơn: ${esc(invoice?.[6]||0)} điểm</p><p class="total">Tổng thanh toán: ${esc(invoice?.[5]||'0 ₫')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);
       printWindow.document.close();
     });
 }

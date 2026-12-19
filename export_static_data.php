@@ -26,7 +26,16 @@ $invoiceStmt=$pdo->prepare('SELECT hd.SoHD,hd.NgayLap,COALESCE(kh.TenKH,\'Khách
 $invoiceMap=[];
 foreach($days as $day){
     $invoiceStmt->execute([$day]);
-    $invoiceMap[$day]=$invoiceStmt->fetchAll();
+    $invoices=$invoiceStmt->fetchAll();
+    $detailStmt=$pdo->prepare('SELECT sp.TenSP,ct.SoLuong,ct.DonGia,ct.TienGiam,ct.ThanhTien
+        FROM CHI_TIET_HOA_DON ct JOIN SAN_PHAM sp ON sp.MaSP=ct.FK_MaSP
+        WHERE ct.FK_SoHD=? ORDER BY sp.TenSP');
+    foreach($invoices as &$invoice){
+        $detailStmt->execute([(int)$invoice['SoHD']]);
+        $invoice['ChiTiet']=$detailStmt->fetchAll();
+    }
+    unset($invoice);
+    $invoiceMap[$day]=$invoices;
 }
 
 foreach($days as $day){
