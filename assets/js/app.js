@@ -60,6 +60,32 @@ try{
   const savedCustomers=JSON.parse(localStorage.getItem('bhxStaticCustomers')||'null');
   if(Array.isArray(savedCustomers)&&savedCustomers.length)staticCustomers=savedCustomers;
 }catch{}
+
+function syncStaticCustomersFromInvoices(){
+  const demo=window.STATIC_DEMO_DATA;
+  if(!demo?.invoices)return;
+  const totals={};
+  Object.values(demo.invoices).forEach(dayInvoices=>{
+    (dayInvoices||[]).forEach(invoice=>{
+      if(invoice.TenKH && invoice.TenKH!=='Khách vãng lai'){
+        const key=(invoice.SDT||invoice.TenKH).trim();
+        if(!totals[key])totals[key]={TenKH:invoice.TenKH,SDT:invoice.SDT||'',points:0};
+        totals[key].points+=Number(invoice.DiemTichLuy||0);
+      }
+    });
+  });
+  Object.values(totals).forEach(customer=>{
+    let existing=staticCustomers.find(c=>c.TenKH===customer.TenKH||(customer.SDT&&c.SDT===customer.SDT));
+    if(!existing){
+      existing={MaKH:staticCustomers.length+1,TenKH:customer.TenKH,SDT:customer.SDT,DiemTichLuy:0,TenHang:'Chưa có hạng'};
+      staticCustomers.push(existing);
+    }
+    existing.DiemTichLuy=customer.points;
+    existing.TenHang=customer.points>=30000?'Vàng':customer.points>=10000?'Bạc':'Chưa có hạng';
+  });
+  localStorage.setItem('bhxStaticCustomers',JSON.stringify(staticCustomers));
+}
+syncStaticCustomersFromInvoices();
 let reportState={summary:{invoiceCount:0,revenue:0},payments:[]};
 function getSavedProductImages(){
   try{return JSON.parse(localStorage.getItem('bhxProductImages')||'{}')}catch{return {}}
