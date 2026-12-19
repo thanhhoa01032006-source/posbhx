@@ -159,17 +159,21 @@ if($action==='product_save'){
     $unit=trim((string)($input['unit']??''));
     $status=(int)($input['status']??1);
     $image=trim((string)($input['image']??''));
+    $minStock=(int)($input['min_stock']??0);
+    $expiry=trim((string)($input['expiry']??''));
     if(mb_strlen($name)<1||mb_strlen($name)>200)json_response(['success'=>false,'message'=>'Tên sản phẩm phải từ 1 đến 200 ký tự.'],422);
     if(!preg_match('/^[0-9]{13}$/',$barcode))json_response(['success'=>false,'message'=>'Mã vạch phải đúng 13 chữ số.'],422);
     if($price<0||$price>999999999)json_response(['success'=>false,'message'=>'Giá bán không hợp lệ.'],422);
     if(mb_strlen($unit)<1||mb_strlen($unit)>20)json_response(['success'=>false,'message'=>'Đơn vị tính không hợp lệ.'],422);
+    if($minStock<0||$minStock>99999)json_response(['success'=>false,'message'=>'Mức tồn tối thiểu phải từ 0 đến 99.999.'],422);
+    if($expiry!==''&&!preg_match('/^\d{4}-\d{2}-\d{2}$/',$expiry))json_response(['success'=>false,'message'=>'Hạn sử dụng không hợp lệ.'],422);
     try{
         if($id>0){
-            $stmt=$pdo->prepare('UPDATE SAN_PHAM SET TenSP=?,Barcode=?,FK_MaDanhMuc=?,FK_MaTrangThaiSP=?,GiaBan=?,DonViTinh=?,NgayCapNhatTon=NOW() WHERE MaSP=?');
-            $stmt->execute([$name,$barcode,$category,$status,$price,$unit,$id]);
+            $stmt=$pdo->prepare('UPDATE SAN_PHAM SET TenSP=?,Barcode=?,FK_MaDanhMuc=?,FK_MaTrangThaiSP=?,GiaBan=?,DonViTinh=?,MucTonToiThieu=?,HanSuDung=?,NgayCapNhatTon=NOW() WHERE MaSP=?');
+            $stmt->execute([$name,$barcode,$category,$status,$price,$unit,$minStock,$expiry?:null,$id]);
         }else{
-            $stmt=$pdo->prepare('INSERT INTO SAN_PHAM(TenSP,Barcode,FK_MaDanhMuc,FK_MaTrangThaiSP,GiaBan,DonViTinh,HinhAnh,LoaiHinhAnh,SoLuongTon,NgayCapNhatTon,MucTonToiThieu) VALUES(?,?,?,?,?,?,NULL,NULL,0,NOW(),0)');
-            $stmt->execute([$name,$barcode,$category,$status,$price,$unit]);
+            $stmt=$pdo->prepare('INSERT INTO SAN_PHAM(TenSP,Barcode,FK_MaDanhMuc,FK_MaTrangThaiSP,GiaBan,DonViTinh,HinhAnh,LoaiHinhAnh,SoLuongTon,NgayCapNhatTon,MucTonToiThieu,HanSuDung) VALUES(?,?,?,?,?,?,NULL,NULL,0,NOW(),?,?)');
+            $stmt->execute([$name,$barcode,$category,$status,$price,$unit,$minStock,$expiry?:null]);
             $id=(int)$pdo->lastInsertId();
         }
         json_response(['success'=>true,'id'=>$id]);

@@ -316,7 +316,7 @@ async function loadDatabaseData(){
       products=productResult.items.map(p=>({
         id:Number(p.MaSP),barcode:p.Barcode,name:p.TenSP,category:p.TenDanhMuc,
         price:Number(p.GiaBan),stock:Number(p.SoLuongTon),min:Number(p.MucTonToiThieu),
-        unit:p.DonViTinh,status:p.TenTrangThaiSP,image:p.HinhAnh||''
+        unit:p.DonViTinh,status:p.TenTrangThaiSP,image:p.HinhAnh||'',expiry:p.HanSuDung||''
       }));
     }
     if(categoryResult.items){
@@ -540,7 +540,7 @@ function renderProducts(){
   setupTableSearch();
 }
 function openProductModal(id){
-  const p=id?products.find(x=>x.id===id):{name:'',barcode:'',category:'Gạo & thực phẩm khô',price:0,unit:'',stock:0,status:'Đang bán'};
+  const p=id?products.find(x=>x.id===id):{name:'',barcode:'',category:'Gạo & thực phẩm khô',price:0,unit:'',stock:0,min:0,expiry:'',status:'Đang bán'};
   openModal(id?'Sửa sản phẩm':'Thêm sản phẩm',`
     <div class="form-grid">
       <div class="field full"><label>Tên sản phẩm</label><input id="mpName" maxlength="200" value="${esc(p.name)}"></div>
@@ -548,6 +548,8 @@ function openProductModal(id){
       <div class="field"><label>Danh mục</label><select id="mpCategory">${categories.map(x=>`<option ${x===p.category?'selected':''}>${x}</option>`).join('')}</select></div>
       <div class="field"><label>Giá bán</label><input id="mpPrice" type="number" min="0" step="1" value="${p.price}"></div>
       <div class="field"><label>Đơn vị tính</label><input id="mpUnit" value="${esc(p.unit)}"></div>
+      <div class="field"><label>Mức tồn tối thiểu</label><input id="mpMinStock" type="number" min="0" max="99999" step="1" value="${p.min||0}"></div>
+      <div class="field"><label>Hạn sử dụng</label><input id="mpExpiry" type="date" value="${esc(p.expiry||p.HanSuDung||'')}"></div>
       <div class="field"><label>Trạng thái</label><select id="mpStatus"><option ${p.status==='Đang bán'?'selected':''}>Đang bán</option><option ${p.status==='Ngừng bán'?'selected':''}>Ngừng bán</option></select></div>
       <div class="field full">
         <label>Hình ảnh sản phẩm do người dùng tải lên</label>
@@ -563,11 +565,14 @@ function openProductModal(id){
       if(products.some(x=>x.id!==id&&x.barcode===barcode)){toast('Mã vạch đã tồn tại.',true);return false}
       const price=Number(document.getElementById('mpPrice').value);
       if(!Number.isFinite(price)||price<0){toast('Giá bán không được âm.',true);return false}
+      const minStock=Number(document.getElementById('mpMinStock').value);
+      const expiry=document.getElementById('mpExpiry').value;
+      if(!Number.isInteger(minStock)||minStock<0||minStock>99999){toast('Mức tồn tối thiểu phải là số nguyên từ 0 đến 99.999.',true);return false}
       if(id){
         p.name=name;p.barcode=barcode;p.category=document.getElementById('mpCategory').value;p.price=price;
-        p.unit=document.getElementById('mpUnit').value.trim();p.status=document.getElementById('mpStatus').value;
+        p.unit=document.getElementById('mpUnit').value.trim();p.status=document.getElementById('mpStatus').value;p.min=minStock;p.expiry=expiry;
       }else{
-        products.push({id:Math.max(...products.map(x=>x.id))+1,barcode,name,category:document.getElementById('mpCategory').value,price,stock:0,min:0,unit:document.getElementById('mpUnit').value.trim()||'cái',status:document.getElementById('mpStatus').value});
+        products.push({id:Math.max(...products.map(x=>x.id))+1,barcode,name,category:document.getElementById('mpCategory').value,price,stock:0,min:minStock,expiry,unit:document.getElementById('mpUnit').value.trim()||'cái',status:document.getElementById('mpStatus').value});
       }
       try{
         const persisted=JSON.parse(localStorage.getItem('bhxStaticProducts')||'null');
@@ -575,9 +580,9 @@ function openProductModal(id){
         let list=source.map(p=>({...p}));
         if(id){
           const index=list.findIndex(p=>p.id===id||p.barcode===barcode);
-          if(index>=0)list[index]={...list[index],barcode,name,category:document.getElementById('mpCategory').value,price,unit:document.getElementById('mpUnit').value.trim(),status:document.getElementById('mpStatus').value};
+          if(index>=0)list[index]={...list[index],barcode,name,category:document.getElementById('mpCategory').value,price,min:minStock,expiry,unit:document.getElementById('mpUnit').value.trim(),status:document.getElementById('mpStatus').value};
         }else{
-          list.push({id:Math.max(0,...list.map(p=>p.id))+1,barcode,name,category:document.getElementById('mpCategory').value,price,stock:0,min:0,unit:document.getElementById('mpUnit').value.trim()||'cái',status:document.getElementById('mpStatus').value,image:'assets/images/default.svg'});
+          list.push({id:Math.max(0,...list.map(p=>p.id))+1,barcode,name,category:document.getElementById('mpCategory').value,price,stock:0,min:minStock,expiry,unit:document.getElementById('mpUnit').value.trim()||'cái',status:document.getElementById('mpStatus').value,image:'assets/images/default.svg'});
         }
         localStorage.setItem('bhxStaticProducts',JSON.stringify(list));
       }catch{}
@@ -586,6 +591,8 @@ function openProductModal(id){
         id:id||0,name,barcode,category:categoryRow?.id||1,price,
         unit:document.getElementById('mpUnit').value.trim(),
         status:document.getElementById('mpStatus').value==='Đang bán'?1:2,
+        min_stock:minStock,
+        expiry,
         image:''
       }).then(async(result)=>{
         const savedId=id||Number(result.id||0);
@@ -620,6 +627,7 @@ function openReceiptModal(id){
   if(!p)return;
   openModal('Nhập hàng - '+p.name,`
     <div class="form-grid">
+      <div class="field"><label>Ngày nhập</label><input id="receiptDate" type="date" value="${new Date().toISOString().slice(0,10)}" readonly></div>
       <div class="field"><label>Số lượng nhận thêm</label><input id="receiptQty" type="number" min="1" max="99999" step="1" value="1"></div>
       <div class="field"><label>Hạn sử dụng</label><input id="receiptExpiry" type="date"></div>
       <div class="field full"><label>Ghi chú</label><textarea id="receiptNote" placeholder="Ví dụ: Xe hàng đầu mối A"></textarea></div>
@@ -629,7 +637,7 @@ function openReceiptModal(id){
       if(!Number.isInteger(qty)||qty<=0||qty>99999){toast('Số lượng nhập phải là số nguyên từ 1 đến 99.999.',true);return false}
       const expiry=document.getElementById('receiptExpiry').value;
       if(expiry){
-        const today=new Date().toISOString().slice(0,10);
+        const today=document.getElementById('receiptDate').value;
         if(expiry<today){toast('Hạn sử dụng không được trước ngày nhập hàng.',true);return false}
         p.expiry=expiry;
         p.HanSuDung=expiry;
