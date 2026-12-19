@@ -494,9 +494,11 @@ function openCustomerManager(){
 function renderCustomers(){
   document.getElementById('pageContent').innerHTML=`
     <div class="toolbar"><div class="search-box">${icons.customers}<input id="customerSearch" placeholder="Tìm tên hoặc số điện thoại"></div><button class="primary-button" id="addCustomerButton">Thêm khách hàng</button></div>
-    <div class="table-wrap"><table><thead><tr><th>Mã KH</th><th>Họ tên</th><th>Số điện thoại</th><th>Điểm tích lũy</th><th>Hạng</th><th></th></tr></thead><tbody id="customerRows"></tbody></table></div>`;
+    <div class="table-wrap"><table><thead><tr><th>Mã KH</th><th>Họ tên</th><th>Số điện thoại</th><th>Điểm tích lũy</th><th>Hạng</th></tr></thead><tbody id="customerRows"></tbody></table></div>`;
   const draw=()=>{
-    document.getElementById('customerRows').innerHTML=staticCustomers.map(c=>`<tr><td>KH${String(c.MaKH).padStart(3,'0')}</td><td><strong>${esc(c.TenKH)}</strong></td><td>${esc(c.SDT)}</td><td>${c.DiemTichLuy}</td><td>${esc(c.TenHang)}</td><td><button class="secondary-button" style="height:30px" onclick="selectCustomer(${c.MaKH})">Chọn cho bán hàng</button></td></tr>`).join('');
+    const tierRank={Vàng:3,Bạc:2,'Chưa có hạng':1};
+    const sorted=[...staticCustomers].sort((a,b)=>(tierRank[b.TenHang]||0)-(tierRank[a.TenHang]||0)||Number(b.DiemTichLuy)-Number(a.DiemTichLuy)||a.TenKH.localeCompare(b.TenKH,'vi'));
+    document.getElementById('customerRows').innerHTML=sorted.map(c=>`<tr><td>KH${String(c.MaKH).padStart(3,'0')}</td><td><strong>${esc(c.TenKH)}</strong></td><td>${esc(c.SDT)}</td><td>${c.DiemTichLuy}</td><td>${esc(c.TenHang)}</td></tr>`).join('');
   };
   draw();
   apiPost('customers',{}).then(result=>{
@@ -511,12 +513,6 @@ function renderCustomers(){
     document.querySelectorAll('#customerRows tr').forEach(row=>row.style.display=row.textContent.toLowerCase().includes(term)?'':'none');
   });
   document.getElementById('addCustomerButton').onclick=openStaticCustomerModal;
-}
-function selectCustomer(id){
-  const customer=staticCustomers.find(c=>c.MaKH===id);
-  if(!customer)return;
-  localStorage.setItem('bhxSelectedCustomerId',String(id));
-  toast(`Đã chọn ${customer.TenKH} cho bán hàng.`);
 }
 function openStaticCustomerModal(){
   openModal('Thêm khách hàng',`
