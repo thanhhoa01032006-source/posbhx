@@ -15,15 +15,15 @@ const navItems = [
   ['reports','Báo cáo & Tổng kết ca','report'],['permissions','Phân quyền','employees']
 ];
 let products = [
-  {id:1,barcode:'8935000001001',name:'Gạo ST25 5kg',category:'Gạo & thực phẩm khô',price:145000,stock:32,min:10,unit:'túi',status:'Đang bán'},
-  {id:2,barcode:'8935000001002',name:'Nước suối Aquafina 1.5L',category:'Nước giải khát',price:12000,stock:18,min:20,unit:'chai',status:'Đang bán'},
-  {id:3,barcode:'8935000001003',name:'Trứng gà hộp 10 quả',category:'Trứng & thịt',price:38000,stock:45,min:15,unit:'hộp',status:'Đang bán'},
-  {id:4,barcode:'8935000001004',name:'Sữa tươi Vinamilk 1L',category:'Sữa',price:35000,stock:8,min:12,unit:'hộp',status:'Đang bán'},
-  {id:5,barcode:'8935000001005',name:'Mì Hảo Hảo tôm chua cay',category:'Mì & ăn liền',price:4500,stock:120,min:30,unit:'gói',status:'Đang bán'},
-  {id:6,barcode:'8935000001006',name:'Dầu ăn Neptune 1L',category:'Gia vị',price:62000,stock:14,min:8,unit:'chai',status:'Đang bán'},
-  {id:7,barcode:'8935000001007',name:'Coca-Cola lon 330ml',category:'Nước giải khát',price:10000,stock:0,min:20,unit:'lon',status:'Đang bán'},
-  {id:8,barcode:'8935000001008',name:'Bánh mì gối 350g',category:'Bánh & bơ sữa',price:28000,stock:22,min:10,unit:'gói',status:'Đang bán'},
-  {id:9,barcode:'8935000001009',name:'Rau cải xanh 500g',category:'Rau củ quả',price:18000,stock:5,min:8,unit:'gói',status:'Đang bán'}
+  {id:1,barcode:'8935000001001',name:'Gạo ST25 5kg',category:'Gạo & thực phẩm khô',price:145000,stock:32,min:10,unit:'túi',status:'Đang bán',image:'assets/images/8935000001001.webp'},
+  {id:2,barcode:'8935000001002',name:'Nước suối Aquafina 1.5L',category:'Nước giải khát',price:12000,stock:18,min:20,unit:'chai',status:'Đang bán',image:'assets/images/8935000001002.webp'},
+  {id:3,barcode:'8935000001003',name:'Trứng gà hộp 10 quả',category:'Trứng & thịt',price:38000,stock:45,min:15,unit:'hộp',status:'Đang bán',image:'assets/images/8935000001003.webp'},
+  {id:4,barcode:'8935000001004',name:'Sữa tươi Vinamilk 1L',category:'Sữa',price:35000,stock:8,min:12,unit:'hộp',status:'Đang bán',image:'assets/images/8935000001004.webp'},
+  {id:5,barcode:'8935000001005',name:'Mì Hảo Hảo tôm chua cay',category:'Mì & ăn liền',price:4500,stock:120,min:30,unit:'gói',status:'Đang bán',image:'assets/images/8935000001005.webp'},
+  {id:6,barcode:'8935000001006',name:'Dầu ăn Neptune 1L',category:'Gia vị',price:62000,stock:14,min:8,unit:'chai',status:'Đang bán',image:'assets/images/8935000001006.webp'},
+  {id:7,barcode:'8935000001007',name:'Coca-Cola lon 330ml',category:'Nước giải khát',price:10000,stock:0,min:20,unit:'lon',status:'Đang bán',image:'assets/images/8935000001007.webp'},
+  {id:8,barcode:'8935000001008',name:'Bánh mì gối 350g',category:'Bánh & bơ sữa',price:28000,stock:22,min:10,unit:'gói',status:'Đang bán',image:'assets/images/8935000001008.webp'},
+  {id:9,barcode:'8935000001009',name:'Rau cải xanh 500g',category:'Rau củ quả',price:18000,stock:5,min:8,unit:'gói',status:'Đang bán',image:'assets/images/8935000001009.webp'}
 ];
 let cart = [];
 let currentPage = 'pos';
