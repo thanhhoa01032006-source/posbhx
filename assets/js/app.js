@@ -171,6 +171,9 @@ async function logout(){
 async function apiPost(action,data={}){
   const payload={action,...data};
   if(data.cart)payload.cart=JSON.stringify(data.cart);
+  if(typeof location!=='undefined'&&location.protocol==='file:'){
+    return staticApiFallback(action,data);
+  }
   let response;
   try{
     response=await fetch('api.php',{method:'POST',body:new URLSearchParams(payload),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
