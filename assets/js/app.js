@@ -56,7 +56,7 @@ function saveProductImage(barcode,dataUrl){
   localStorage.setItem('bhxProductImages',JSON.stringify(images));
 }
 function getProductImage(p){
-  return getSavedProductImages()[p.barcode]||p.image||'';
+  return p.image||getSavedProductImages()[p.barcode]||'';
 }
 
 function formatMoney(n){return new Intl.NumberFormat('vi-VN').format(n)+' ₫'}
@@ -133,6 +133,23 @@ async function apiPost(action,data={}){
   let result;
   try{result=await response.json()}catch{throw new Error('Máy chủ trả dữ liệu không hợp lệ.')}
   if(!response.ok||result.success===false)throw new Error(result.message||'Không thể thực hiện thao tác.');
+  return result;
+}
+
+async function uploadProductImage(productId,file){
+  const form=new FormData();
+  form.append('action','product_image');
+  form.append('product_id',String(productId));
+  form.append('image',file);
+  let response;
+  try{
+    response=await fetch('api.php',{method:'POST',body:form});
+  }catch(error){
+    throw new Error('Chưa thể tải ảnh lên máy chủ. Vui lòng dùng localhost/WAMP.');
+  }
+  let result;
+  try{result=await response.json()}catch{throw new Error('Máy chủ trả dữ liệu hình ảnh không hợp lệ.')}
+  if(!response.ok||result.success===false)throw new Error(result.message||'Không thể tải hình ảnh.');
   return result;
 }
 
@@ -453,20 +470,24 @@ function openProductModal(id){
         unit:document.getElementById('mpUnit').value.trim(),
         status:document.getElementById('mpStatus').value==='Đang bán'?1:2,
         image:''
-      }).then(async()=>{
+      }).then(async(result)=>{
+        const savedId=id||Number(result.id||0);
+        const imageInput=document.getElementById('mpImage');
+        if(savedId&&imageInput?.files?.[0]){
+          try{
+            const uploaded=await uploadProductImage(savedId,imageInput.files[0]);
+            saveProductImage(barcode,uploaded.image);
+            toast(id?'Đã cập nhật sản phẩm và hình ảnh':'Đã thêm sản phẩm và hình ảnh');
+          }catch(error){
+            toast(error.message,true);
+          }
+        }else{
+          toast(id?'Đã cập nhật sản phẩm':'Đã thêm sản phẩm');
+        }
         await loadDatabaseData();
-        toast(id?'Đã cập nhật sản phẩm':'Đã thêm sản phẩm');
-      }).catch(error=>toast(error.message,true));
-      const imageInput=document.getElementById('mpImage');
-      if(imageInput.files && imageInput.files[0]){
-        const reader=new FileReader();
-        reader.onload=()=>{saveProductImage(barcode,reader.result);toast(id?'Đã cập nhật sản phẩm và hình ảnh':'Đã thêm sản phẩm và hình ảnh');if(currentPage==='pos')renderPos();if(currentPage==='products')renderProducts()};
-        reader.readAsDataURL(imageInput.files[0]);
-      }else{
-        toast(id?'Đã cập nhật sản phẩm':'Đã thêm sản phẩm');
         if(currentPage==='products')renderProducts();
         if(currentPage==='pos')renderPos();
-      }
+      }).catch(error=>toast(error.message,true));
     });
   const imageInput=document.getElementById('mpImage');
   imageInput.addEventListener('change',()=>{

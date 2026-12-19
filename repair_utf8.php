@@ -84,5 +84,22 @@ $membershipNames=[1=>'Chưa có hạng',2=>'Bạc',3=>'Vàng'];
 $membershipStmt=$pdo->prepare('UPDATE HANG_THANH_VIEN SET TenHang=? WHERE MaHang=?');
 foreach($membershipNames as $id=>$name){$membershipStmt->execute([$name,$id]);}
 
+$imagePaths=[
+  1=>'images/gao-thom-dac-san-me-gao-st25-tui-5kg.jpg',
+  2=>'images/nuoc-tinh-khiet-aquafina-500ml.jpg',
+  3=>'images/hop-10-trung-ga-tuoi-tfood.jpg',
+  4=>'images/sua-tuoi-tiet-trung-it-duong-th-true-milk-bich-220ml.jpg',
+  5=>'images/Mì Hảo Hảo vị tôm chua cay gói 75g.webp',
+  6=>'images/dau-an-thuong-hang-neptune-light-chai-1-lit.webp',
+  7=>'images/6-lon-nuoc-ngot-coca-cola-320ml.webp',
+  8=>'images/banh-mi-nhan-sua-chua-horsh-goi-110g.webp',
+  9=>'images/rau-muong-hat-goi-300g.jpg',
+];
+$imageStmt=$pdo->prepare('UPDATE SAN_PHAM SET HinhAnh=? WHERE MaSP=?');
+foreach($imagePaths as $id=>$path){
+  if($id===1){continue;}
+  $imageStmt->execute([$path,$id]);
+}
+
 header('Content-Type: application/json; charset=utf-8');
 echo json_encode(['success'=>true,'message'=>'Đã sửa dữ liệu tiếng Việt UTF-8'],JSON_UNESCAPED_UNICODE);

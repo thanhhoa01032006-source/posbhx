@@ -97,6 +97,53 @@ if($action==='category_save'){
     }catch(Throwable $e){json_response(['success'=>false,'message'=>'Tên danh mục đã tồn tại hoặc dữ liệu không hợp lệ.'],422);}
 }
 
+if($action==='product_image'){
+    require_role(['Quản lý','Quản trị']);
+    $productId=(int)($input['product_id']??0);
+    if($productId<=0)json_response(['success'=>false,'message'=>'Mã sản phẩm không hợp lệ.'],422);
+    if(!isset($_FILES['image'])||$_FILES['image']['error']!==UPLOAD_ERR_OK){
+        json_response(['success'=>false,'message'=>'Vui lòng chọn file hình ảnh hợp lệ.'],422);
+    }
+    $file=$_FILES['image'];
+    if($file['size']>5*1024*1024)json_response(['success'=>false,'message'=>'Hình ảnh không được lớn hơn 5 MB.'],422);
+    $allowedTypes=[
+        'image/jpeg'=>'jpg',
+        'image/png'=>'png',
+        'image/webp'=>'webp',
+    ];
+    $finfo=new finfo(FILEINFO_MIME_TYPE);
+    $mime=$finfo->file($file['tmp_name']);
+    if(!isset($allowedTypes[$mime]))json_response(['success'=>false,'message'=>'Chỉ hỗ trợ hình ảnh JPG, PNG hoặc WebP.'],422);
+
+    $stmt=$pdo->prepare('SELECT HinhAnh,Barcode FROM SAN_PHAM WHERE MaSP=?');
+    $stmt->execute([$productId]);
+    $product=$stmt->fetch();
+    if(!$product)json_response(['success'=>false,'message'=>'Không tìm thấy sản phẩm.'],404);
+
+    $extension=$allowedTypes[$mime];
+    $safeBarcode=preg_replace('/[^0-9]/','',(string)$product['Barcode']);
+    $filename=$safeBarcode.'-'.date('YmdHis').'-'.bin2hex(random_bytes(4)).'.'.$extension;
+    $targetDir=__DIR__.DIRECTORY_SEPARATOR.'images';
+    if(!is_dir($targetDir)&&!mkdir($targetDir,0775,true)){
+        json_response(['success'=>false,'message'=>'Không thể tạo thư mục lưu hình ảnh.'],500);
+    }
+    $target=$targetDir.DIRECTORY_SEPARATOR.$filename;
+    if(!move_uploaded_file($file['tmp_name'],$target)){
+        json_response(['success'=>false,'message'=>'Không thể lưu hình ảnh lên máy chủ.'],500);
+    }
+    $relativePath='images/'.$filename;
+    $stmt=$pdo->prepare('UPDATE SAN_PHAM SET HinhAnh=?,NgayCapNhatTon=NOW() WHERE MaSP=?');
+    $stmt->execute([$relativePath,$productId]);
+
+    if(!empty($product['HinhAnh'])){
+        $old=__DIR__.DIRECTORY_SEPARATOR.str_replace('/',DIRECTORY_SEPARATOR,(string)$product['HinhAnh']);
+        if(str_starts_with(realpath($old) ?: '', realpath($targetDir) ?: '')&&is_file($old)){
+            @unlink($old);
+        }
+    }
+    json_response(['success'=>true,'image'=>$relativePath]);
+}
+
 if($action==='products'){
     $stmt=$pdo->query('SELECT sp.MaSP,sp.TenSP,sp.Barcode,sp.FK_MaDanhMuc,dm.TenDanhMuc,
                               sp.FK_MaTrangThaiSP,tt.TenTrangThaiSP,sp.GiaBan,sp.DonViTinh,

@@ -2,6 +2,19 @@ USE bhx_pos;
 
 ALTER TABLE SAN_PHAM MODIFY HinhAnh VARCHAR(255);
 
+UPDATE SAN_PHAM SET HinhAnh=CASE MaSP
+  WHEN 1 THEN 'images/gao-thom-dac-san-me-gao-st25-tui-5kg.jpg'
+  WHEN 2 THEN 'images/nuoc-tinh-khiet-aquafina-500ml.jpg'
+  WHEN 3 THEN 'images/hop-10-trung-ga-tuoi-tfood.jpg'
+  WHEN 4 THEN 'images/sua-tuoi-tiet-trung-it-duong-th-true-milk-bich-220ml.jpg'
+  WHEN 5 THEN 'images/Mì Hảo Hảo vị tôm chua cay gói 75g.webp'
+  WHEN 6 THEN 'images/dau-an-thuong-hang-neptune-light-chai-1-lit.webp'
+  WHEN 7 THEN 'images/6-lon-nuoc-ngot-coca-cola-320ml.webp'
+  WHEN 8 THEN 'images/banh-mi-nhan-sua-chua-horsh-goi-110g.webp'
+  WHEN 9 THEN 'images/rau-muong-hat-goi-300g.jpg'
+  ELSE HinhAnh
+END;
+
 INSERT INTO NHOM_NGUOI_DUNG (MaNhom, TenNhom)
 VALUES (3,'Quản trị')
 ON DUPLICATE KEY UPDATE TenNhom=VALUES(TenNhom);
@@ -56,10 +69,10 @@ INSERT IGNORE INTO SAN_PHAM
 (1,'Gạo ST25 5kg','8935000001001',1,1,145000,'túi','',32,NOW(),10,NULL),
 (2,'Nước suối Aquafina 1.5L','8935000001002',2,1,12000,'chai','',18,NOW(),20,NULL),
 (3,'Trứng gà hộp 10 quả','8935000001003',3,1,38000,'hộp','',45,NOW(),15,NULL),
-(4,'Sữa tươi Vinamilk 1L','8935000001004',4,1,35000,'hộp','',8,NOW(),12,NULL),
+(4,'Sữa tươi tiệt trùng ít đường TH True Milk 220ml','8935000001004',4,1,9700,'bịch','',8,NOW(),12,NULL),
 (5,'Mì Hảo Hảo tôm chua cay','8935000001005',5,1,4500,'gói','',120,NOW(),30,NULL),
 (6,'Dầu ăn Neptune 1L','8935000001006',6,1,62000,'chai','',14,NOW(),8,NULL),
-(7,'Coca-Cola lon 330ml','8935000001007',2,1,10000,'lon','',0,NOW(),20,NULL),
-(8,'Bánh mì gối 350g','8935000001008',7,1,28000,'gói','',22,NOW(),10,NULL),
+(7,'6 lon Coca-Cola 320ml','8935000001007',2,1,10000,'lon','',0,NOW(),20,NULL),
+(8,'Bánh quy bơ Danisa hộp 454g','8935000001008',7,1,28000,'hộp','',22,NOW(),10,NULL),
 (9,'Rau cải xanh 500g','8935000001009',8,1,18000,'gói','',5,NOW(),8,NULL);
 
