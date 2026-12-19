@@ -330,6 +330,14 @@ if($action==='customer_search'){
     json_response(['success'=>true,'found'=>count($customers)>0,'customer'=>count($customers)===1?$customers[0]:null,'customers'=>$customers]);
 }
 
+if($action==='customers'){
+    $stmt=$pdo->query('SELECT kh.MaKH,kh.TenKH,kh.SDT,kh.DiemTichLuy,hang.TenHang
+                       FROM KHACH_HANG kh
+                       JOIN HANG_THANH_VIEN hang ON hang.MaHang=kh.FK_MaHang
+                       ORDER BY kh.MaKH');
+    json_response(['success'=>true,'items'=>$stmt->fetchAll()]);
+}
+
 if($action==='customer_save'){
     $name=trim((string)($input['name']??''));
     $phone=trim((string)($input['phone']??''));
