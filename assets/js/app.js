@@ -54,7 +54,9 @@ function saveProductImage(barcode,dataUrl){
   // Ảnh sản phẩm được lưu trong MySQL; không dùng LocalStorage làm nguồn dữ liệu.
 }
 function getProductImage(p){
-  return typeof p.image==='string'&&p.image.startsWith('data:image/')?p.image:'';
+  if(typeof p.image!=='string'||!p.image)return '';
+  if(p.image.startsWith('data:image/')||p.image.startsWith('assets/images/')||p.image.startsWith('images/'))return p.image;
+  return '';
 }
 
 function formatMoney(n){return new Intl.NumberFormat('vi-VN').format(n)+' ₫'}
