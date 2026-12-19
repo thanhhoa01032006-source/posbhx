@@ -409,7 +409,11 @@ function renderPos(){
       </section>
       <section class="panel cart-panel">
         <div class="panel-header"><h2>Hóa đơn mới</h2><span class="tag green">Đang lập</span></div>
-        <div id="posSelectedCustomer" style="margin:12px 14px 0;padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--muted)">Chưa chọn khách hàng</div>
+        <div class="pos-customer-search" style="margin:12px 14px 0;position:relative">
+          <input id="posCustomerPhone" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="Nhập số điện thoại khách hàng" style="width:100%;height:42px;border:1px solid #ccd8d0;border-radius:8px;padding:0 12px">
+          <div id="posCustomerSuggestions" style="display:none;position:absolute;left:0;right:0;top:46px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.12);z-index:20;max-height:220px;overflow:auto"></div>
+        </div>
+        <div id="posSelectedCustomer" style="margin:8px 14px 0;padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--muted)">Chưa chọn khách hàng</div>
         <div class="cart-items" id="cartItems"></div>
         <div class="cart-summary" id="cartSummary"></div>
       </section>
@@ -419,6 +423,42 @@ function renderPos(){
   const customer=staticCustomers.find(c=>c.MaKH===selectedId);
   document.getElementById('posSelectedCustomer').textContent=customer?`${customer.TenKH} - ${customer.SDT} - ${customer.DiemTichLuy} điểm`: 'Chưa chọn khách hàng';
   document.querySelector('.cart-panel').dataset.customerId=selectedId||0;
+  const phoneInput=document.getElementById('posCustomerPhone');
+  const suggestions=document.getElementById('posCustomerSuggestions');
+  if(customer)phoneInput.value=customer.SDT;
+  phoneInput.addEventListener('input',()=>{
+    const phone=phoneInput.value.trim();
+    const matches=staticCustomers.filter(c=>c.SDT.includes(phone)||c.TenKH.toLowerCase().includes(phone.toLowerCase())).slice(0,8);
+    if(!phone||phone.length<2){suggestions.style.display='none';return}
+    if(matches.length){
+      suggestions.innerHTML=matches.map(c=>`<button type="button" data-customer-id="${c.MaKH}" style="display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #edf1ee;background:#fff;padding:10px 12px">${esc(c.TenKH)} - ${esc(c.SDT)} - ${c.DiemTichLuy} điểm</button>`).join('');
+      suggestions.style.display='block';
+      suggestions.querySelectorAll('button').forEach(button=>button.onclick=()=>{
+        const id=Number(button.dataset.customerId);
+        const selected=staticCustomers.find(c=>c.MaKH===id);
+        if(!selected)return;
+        phoneInput.value=selected.SDT;
+        document.querySelector('.cart-panel').dataset.customerId=id;
+        localStorage.setItem('bhxSelectedCustomerId',String(id));
+        document.getElementById('posSelectedCustomer').textContent=`${selected.TenKH} - ${selected.SDT} - ${selected.DiemTichLuy} điểm`;
+        suggestions.style.display='none';
+      });
+    }else{
+      suggestions.innerHTML=`<button type="button" id="createCustomerFromPos" style="display:block;width:100%;text-align:left;border:0;background:#fff;padding:10px 12px;color:#b33">Không tìm thấy khách hàng. Tạo hồ sơ mới.</button>`;
+      suggestions.style.display='block';
+      document.getElementById('createCustomerFromPos').onclick=()=>{
+        navigate('customers');
+        setTimeout(()=>{
+          const add=document.getElementById('addCustomerButton');
+          if(add)add.click();
+          setTimeout(()=>{
+            const input=document.getElementById('newCustomerPhone');
+            if(input)input.value=phone;
+          },0);
+        },0);
+      };
+    }
+  });
   drawProducts();drawCart();
 }
 function drawProducts(q=''){
