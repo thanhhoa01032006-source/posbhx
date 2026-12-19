@@ -422,12 +422,15 @@ function drawCart(){
       <div class="line-total"><strong>${formatMoney(p.price*p.qty)}</strong><br><button class="icon-button" onclick="removeLine(${p.id})" title="Xóa">×</button></div>
     </div>`).join('');
   const subtotal=cart.reduce((s,p)=>s+p.price*p.qty,0);
+  if(selectedInvoicePromotion&&subtotal<Number(selectedInvoicePromotion.minimum||0)){
+    selectedInvoicePromotion=null;
+  }
   const invoiceDiscount=selectedInvoicePromotion&&subtotal>=Number(selectedInvoicePromotion.minimum||0)?Math.floor(subtotal*Number(selectedInvoicePromotion.percent||0)/100):0;
   const total=subtotal-invoiceDiscount;
   document.getElementById('cartSummary').innerHTML=`
     <div class="promotion-manager" style="border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>Khuyến mãi hóa đơn</strong><button type="button" class="secondary-button" id="openPromotionManager" style="height:34px">Chọn khuyến mãi</button></div>
-      <div id="selectedPromotionInfo" style="margin-top:8px;color:var(--muted);font-size:12px">${selectedInvoicePromotion?esc(selectedInvoicePromotion.name+' - '+selectedInvoicePromotion.percent+'%'):'Chưa áp dụng khuyến mãi'}</div>
+      <div id="selectedPromotionInfo" style="margin-top:8px;color:var(--muted);font-size:12px">${selectedInvoicePromotion?esc(selectedInvoicePromotion.name+' - '+selectedInvoicePromotion.percent+'%'):subtotal<500000?'Chưa áp dụng khuyến mãi — tối thiểu 500.000đ':'Chưa áp dụng khuyến mãi'}</div>
     </div>
     <div class="summary-row"><span>Tổng tiền hàng</span><strong>${formatMoney(subtotal)}</strong></div>
     <div class="summary-row"><span>Giảm hóa đơn</span><strong>${formatMoney(invoiceDiscount)}</strong></div>
@@ -532,15 +535,22 @@ function openStaticCustomerModal(){
 }
 
 function openPromotionManager(){
+  const subtotal=cart.reduce((sum,p)=>sum+p.price*p.qty,0);
   const options=[
     {name:'Không áp dụng',percent:0,minimum:0},
-    {name:'Giảm 5% đơn từ 500.000đ',percent:5,minimum:500000},
-    {name:'Giảm 10% đơn từ 1.000.000đ',percent:10,minimum:1000000}
+    {name:'Giảm 5% đơn từ 500.000đ',percent:5,minimum:500000}
   ];
+  const eligibleOptions=options.map((option,index)=>({
+    ...option,
+    index,
+    eligible:option.minimum===0||subtotal>=option.minimum
+  }));
   openModal('Áp dụng khuyến mãi',`
-    <div class="field"><label>Khuyến mãi hóa đơn</label><select id="invoicePromotionSelect">${options.map((p,i)=>`<option value="${i}" ${selectedInvoicePromotion?.name===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`,
+    <div class="field"><label>Khuyến mãi hóa đơn</label><select id="invoicePromotionSelect">${eligibleOptions.map(p=>`<option value="${p.index}" ${!p.eligible?'disabled':''} ${selectedInvoicePromotion?.name===p.name?'selected':''}>${esc(p.name)}${p.minimum>0&&subtotal<p.minimum?' — chưa đạt ngưỡng':''} </option>`).join('')}</select></div>
+    <p style="color:var(--muted);font-size:12px;margin-top:8px">Tổng tiền hàng hiện tại: ${formatMoney(subtotal)}. Khuyến mãi chỉ áp dụng khi đạt giá trị đơn tối thiểu.</p>`,
     ()=>{
-      const option=options[Number(document.getElementById('invoicePromotionSelect').value)];
+      const option=eligibleOptions.find(p=>p.index===Number(document.getElementById('invoicePromotionSelect').value));
+      if(!option?.eligible){toast('Khuyến mãi chưa đủ điều kiện giá trị đơn tối thiểu.',true);return false}
       selectedInvoicePromotion=option.name==='Không áp dụng'?null:option;
       drawCart();
       toast(selectedInvoicePromotion?'Đã áp dụng khuyến mãi.':'Đã bỏ khuyến mãi.');
