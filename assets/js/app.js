@@ -46,6 +46,15 @@ let paidInvoices = [
   ['HD000127','23/07/2026 08:18','Khách vãng lai','Trần Thu Hằng','Ví điện tử','96.500 ₫','Đã thanh toán'],
   ['HD000126','22/07/2026 20:11','Phạm Minh Châu','Nguyễn Minh Quản','Thẻ ngân hàng','1.285.000 ₫','Đã thanh toán']
 ];
+let staticCustomers=[
+  {MaKH:1,TenKH:'Nguyễn Thị Lan',SDT:'0901234567',DiemTichLuy:12500,TenHang:'Bạc'},
+  {MaKH:2,TenKH:'Trần Văn Hùng',SDT:'0912345678',DiemTichLuy:8200,TenHang:'Chưa có hạng'},
+  {MaKH:3,TenKH:'Lê Minh Châu',SDT:'0923456789',DiemTichLuy:33400,TenHang:'Vàng'}
+];
+try{
+  const savedCustomers=JSON.parse(localStorage.getItem('bhxStaticCustomers')||'null');
+  if(Array.isArray(savedCustomers)&&savedCustomers.length)staticCustomers=savedCustomers;
+}catch{}
 let reportState={summary:{invoiceCount:0,revenue:0},payments:[]};
 function getSavedProductImages(){
   try{return JSON.parse(localStorage.getItem('bhxProductImages')||'{}')}catch{return {}}
@@ -171,10 +180,12 @@ function staticProductImage(id){
 
 function staticApiFallback(action,data={}){
   if(action==='products'){
+    let savedStock={};
+    try{savedStock=JSON.parse(localStorage.getItem('bhxStaticStock')||'{}')}catch{savedStock={}}
     return {success:true,items:products.map(p=>({
       MaSP:p.id,TenSP:p.name,Barcode:p.barcode,FK_MaDanhMuc:1,TenDanhMuc:p.category,
       FK_MaTrangThaiSP:p.status==='Đang bán'?1:2,TenTrangThaiSP:p.status,GiaBan:String(p.price),
-      DonViTinh:p.unit,HinhAnh:p.image||staticProductImage(p.id),SoLuongTon:p.stock,MucTonToiThieu:p.min,HanSuDung:p.expiry||null
+      DonViTinh:p.unit,HinhAnh:p.image||staticProductImage(p.id),SoLuongTon:Number(savedStock[p.id]??p.stock),MucTonToiThieu:p.min,HanSuDung:p.expiry||null
     }))};
   }
   if(action==='categories'){
@@ -192,30 +203,62 @@ function staticApiFallback(action,data={}){
     }))};
   }
   if(action==='customer_search'){
-    const phone=data.phone;
-    if(phone==='0901234567')return {success:true,found:true,customer:{MaKH:1,TenKH:'Nguyễn Thị Lan',SDT:phone,DiemTichLuy:12500,TenHang:'Bạc'}};
-    return {success:true,found:false,customer:null};
+    const phone=data.phone||'';
+    const customers=staticCustomers.filter(c=>c.SDT===phone);
+    return {success:true,found:customers.length>0,customer:customers.length===1?customers[0]:null,customers};
+  }
+  if(action==='customer_save'){
+    const phone=data.phone||'';
+    if(!/^0[35789][0-9]{8}$/.test(phone))throw new Error('Số điện thoại di động Việt Nam không hợp lệ.');
+    if(staticCustomers.some(c=>c.SDT===phone))throw new Error('Số điện thoại khách hàng đã tồn tại.');
+    const customer={MaKH:staticCustomers.length+1,TenKH:data.name,SDT:phone,DiemTichLuy:0,TenHang:'Chưa có hạng'};
+    staticCustomers.push(customer);
+    localStorage.setItem('bhxStaticCustomers',JSON.stringify(staticCustomers));
+    return {success:true,id:customer.MaKH};
   }
   if(action==='checkout'){
     let cartItems=[];
     try{cartItems=typeof data.cart==='string'?JSON.parse(data.cart):Array.isArray(data.cart)?data.cart:[];}catch{cartItems=[]}
-    const invoiceId=1000+(paidInvoices.length);
+    if(!cartItems.length)return {success:false,message:'Hóa đơn không thể thanh toán khi giỏ hàng trống.'};
+    let subtotal=0;
     cartItems.forEach(line=>{
       const p=products.find(item=>item.id===Number(line.id));
-      if(p)p.stock=Math.max(0,p.stock-Number(line.qty||0));
+      if(p){
+        const qty=Number(line.qty||0);
+        if(qty>p.stock)throw new Error('Số lượng mua vượt tồn kho.');
+        p.stock=Math.max(0,p.stock-qty);
+        subtotal+=Number(p.price)*qty;
+      }
     });
-    return {success:true,invoice_id:invoiceId,total:0,points:0};
+    const stockMap={};
+    products.forEach(p=>stockMap[p.id]=p.stock);
+    localStorage.setItem('bhxStaticStock',JSON.stringify(stockMap));
+    const invoiceDiscount=subtotal>=500000?Math.floor(subtotal*0.05):0;
+    const total=subtotal-invoiceDiscount;
+    const points=Math.floor(total/100);
+    const invoiceId=1000+(Number(localStorage.getItem('bhxStaticInvoiceCount')||0))+1;
+    localStorage.setItem('bhxStaticInvoiceCount',String(Number(localStorage.getItem('bhxStaticInvoiceCount')||0)+1));
+    const customerId=Number(data.customer_id||0);
+    const customer=staticCustomers.find(c=>c.MaKH===customerId);
+    if(customer){customer.DiemTichLuy+=points;customer.TenHang=customer.DiemTichLuy>=30000?'Vàng':customer.DiemTichLuy>=10000?'Bạc':'Chưa có hạng';}
+    localStorage.setItem('bhxStaticCustomers',JSON.stringify(staticCustomers));
+    const paymentName=data.payment==1?'Tiền mặt':data.payment==2?'Ví điện tử':'Thẻ ngân hàng';
+    const localInvoices=JSON.parse(localStorage.getItem('bhxStaticInvoices')||'[]');
+    localInvoices.unshift({SoHD:invoiceId,NgayLap:new Date().toISOString().slice(0,19).replace('T',' '),TenKH:customer?.TenKH||'Khách vãng lai',SDT:customer?.SDT||'',TenNV:'Trần Thu Hằng',TenPhuongThuc:paymentName,TenTrangThaiHD:'Đã thanh toán',TongThanhToan:total,DiemTichLuy:points});
+    localStorage.setItem('bhxStaticInvoices',JSON.stringify(localInvoices));
+    return {success:true,invoice_id:invoiceId,total,points};
   }
   if(action==='invoices'){
     const staticData=window.STATIC_DEMO_DATA;
+    const localInvoices=JSON.parse(localStorage.getItem('bhxStaticInvoices')||'[]');
     if(staticData){
       const items=[];
       (staticData.days||[]).slice().reverse().forEach(day=>{
         (staticData.invoices?.[day]||[]).forEach(invoice=>items.push(invoice));
       });
-      return {success:true,items:items.slice(0,335)};
+      return {success:true,items:[...localInvoices,...items].slice(0,335+localInvoices.length)};
     }
-    return {success:true,items:[]};
+    return {success:true,items:localInvoices};
   }
   if(action==='report'){
     const staticData=window.STATIC_DEMO_DATA;
@@ -374,11 +417,26 @@ function removeLine(id){cart=cart.filter(x=>x.id!==id);drawCart()}
 function cancelCart(){if(!cart.length)return;cart=[];drawCart();toast('Đơn nháp đã được hủy.')}
 function findCustomer(){
   const phone=document.getElementById('customerPhone').value.trim();
-  if(!/^0[0-9]{9}$/.test(phone)){toast('Số điện thoại phải có 10 chữ số và bắt đầu bằng 0.',true);return}
+  if(!/^0[35789][0-9]{8}$/.test(phone)){toast('Số điện thoại phải có 10 chữ số di động Việt Nam, bắt đầu bằng 03, 05, 07, 08 hoặc 09.',true);return}
   apiPost('customer_search',{phone}).then(result=>{
-    if(result.found){
-      document.querySelector('.customer-row').dataset.customerId=result.customer.MaKH;
-      toast(`Khách hàng: ${result.customer.TenKH} - ${result.customer.DiemTichLuy} điểm - ${result.customer.TenHang}`);
+    const matches=result.customers||((result.found&&result.customer)?[result.customer]:[]);
+    if(matches.length){
+      if(matches.length===1){
+        document.querySelector('.customer-row').dataset.customerId=matches[0].MaKH;
+        toast(`Đã chọn: ${matches[0].TenKH} - ${matches[0].DiemTichLuy} điểm - ${matches[0].TenHang}`);
+        return;
+      }
+      openModal('Chọn khách hàng',`
+        <div class="field"><label>Khách hàng tìm thấy</label>
+          <select id="customerSelect">${matches.map(c=>`<option value="${c.MaKH}">${esc(c.TenKH)} - ${esc(c.SDT)} - ${c.DiemTichLuy} điểm</option>`).join('')}</select>
+        </div>`,
+        ()=>{
+          const customer=matches.find(c=>String(c.MaKH)===document.getElementById('customerSelect').value);
+          if(customer){
+            document.querySelector('.customer-row').dataset.customerId=customer.MaKH;
+            toast(`Đã chọn: ${customer.TenKH} - ${customer.DiemTichLuy} điểm`);
+          }
+        });
     }else{
       openModal('Đăng ký khách hàng',`
         <div class="form-grid"><div class="field full"><label>Họ tên khách hàng</label><input id="newCustomerName" value=""></div><div class="field full"><label>Số điện thoại</label><input value="${esc(phone)}" readonly></div></div>`,
@@ -398,8 +456,9 @@ function checkout(){
   const subtotal=cart.reduce((s,p)=>s+p.price*p.qty,0);
   const invoiceDiscount=subtotal>=500000?Math.floor(subtotal*0.05):0;
   const total=subtotal-invoiceDiscount;
+  const earnedPoints=Math.floor(total/100);
   openModal('Xác nhận thanh toán',`
-    <div style="text-align:center;padding:12px"><p>Phương thức: <strong>${currentPayment}</strong></p><h2 style="font-size:28px;color:var(--green-800);margin:8px">${formatMoney(total)}</h2></div>`,
+    <div style="text-align:center;padding:12px"><p>Phương thức: <strong>${currentPayment}</strong></p><h2 style="font-size:28px;color:var(--green-800);margin:8px">${formatMoney(total)}</h2><p>Điểm tích lũy của hóa đơn: <strong>${earnedPoints} điểm</strong></p></div>`,
     ()=>{
       const paymentId=currentPayment==='Tiền mặt'?1:currentPayment==='Ví điện tử'?2:3;
       const customerId=Number(document.querySelector('.customer-row')?.dataset.customerId||0);
@@ -633,10 +692,10 @@ function openEmployeeModal(index){
       const username=document.getElementById('employeeUsername').value.trim();
       const password=document.getElementById('employeePassword').value;
       if(name.length<2||name.length>100){toast('Họ tên nhân viên phải từ 2 đến 100 ký tự.',true);return false}
-      if(!/^0[0-9]{9}$/.test(phone)){toast('Số điện thoại nhân viên phải có 10 chữ số và bắt đầu bằng 0.',true);return false}
+      if(!/^0[35789][0-9]{8}$/.test(phone)){toast('Số điện thoại phải có 10 chữ số di động Việt Nam, bắt đầu bằng 03, 05, 07, 08 hoặc 09.',true);return false}
       if(!existing){
         if(!/^[a-zA-Z0-9_]{4,50}$/.test(username)){toast('Tên đăng nhập phải từ 4 đến 50 ký tự, không dấu và không khoảng trắng.',true);return false}
-        if(password.length<6||password.length>50){toast('Mật khẩu phải từ 6 đến 50 ký tự.',true);return false}
+        if(password.length<6||password.length>50||password.trim()!==password||/\s/.test(password)){toast('Mật khẩu phải từ 6 đến 50 ký tự, không khoảng trắng đầu/cuối và không chứa khoảng trắng.',true);return false}
       }
       if(employees.some((e,i)=>i!==index&&e[2]===phone)){toast('Số điện thoại nhân viên đã tồn tại.',true);return false}
       if(existing){
@@ -662,15 +721,15 @@ function renderInvoices(){
     paidInvoices=result.items.map(h=>[
       'HD'+String(h.SoHD).padStart(6,'0'),
       new Date(h.NgayLap).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
-      h.TenKH,h.TenNV,h.TenPhuongThuc,formatMoney(Number(h.TongThanhToan)),h.TenTrangThaiHD
+      h.TenKH,h.TenNV,h.TenPhuongThuc,formatMoney(Number(h.TongThanhToan)),h.DiemTichLuy??Math.floor(Number(h.TongThanhToan)/100),h.TenTrangThaiHD
     ]);
-    document.getElementById('invoiceTableWrap').innerHTML=`<table><thead><tr><th>Số hóa đơn</th><th>Ngày lập</th><th>Khách hàng</th><th>Nhân viên</th><th>Thanh toán</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead><tbody>${paidInvoices.map(r=>`<tr>${r.map((v,i)=>i===6?`<td><span class="tag green">${v}</span></td>`:`<td>${v}</td>`).join('')}<td><button class="secondary-button" style="height:30px" onclick="viewInvoice('${r[0]}')">Xem</button></td></tr>`).join('')}</tbody></table>`;
+    document.getElementById('invoiceTableWrap').innerHTML=`<table><thead><tr><th>Số hóa đơn</th><th>Ngày lập</th><th>Khách hàng</th><th>Nhân viên</th><th>Thanh toán</th><th>Tổng tiền</th><th>Điểm tích lũy</th><th>Trạng thái</th><th></th></tr></thead><tbody>${paidInvoices.map(r=>`<tr>${r.map((v,i)=>i===7?`<td><span class="tag green">${v}</span></td>`:`<td>${v}</td>`).join('')}<td><button class="secondary-button" style="height:30px" onclick="viewInvoice('${r[0]}')">Xem</button></td></tr>`).join('')}</tbody></table>`;
     setupTableSearch();
   }).catch(error=>toast(error.message,true));
 }
 function viewInvoice(id){
   const invoice=paidInvoices.find(r=>r[0]===id);
-  openModal('Chi tiết '+id,`<div class="summary-row"><span>Khách hàng</span><strong>${esc(invoice?.[2]||'Khách vãng lai')}</strong></div><div class="summary-row"><span>Nhân viên</span><strong>${esc(invoice?.[3]||'')}</strong></div><div class="summary-row"><span>Phương thức thanh toán</span><strong>${esc(invoice?.[4]||'')}</strong></div><div class="summary-row total"><span>Tổng thanh toán</span><strong>${esc(invoice?.[5]||'0 ₫')}</strong></div>`,
+  openModal('Chi tiết '+id,`<div class="summary-row"><span>Khách hàng</span><strong>${esc(invoice?.[2]||'Khách vãng lai')}</strong></div><div class="summary-row"><span>Nhân viên</span><strong>${esc(invoice?.[3]||'')}</strong></div><div class="summary-row"><span>Phương thức thanh toán</span><strong>${esc(invoice?.[4]||'')}</strong></div><div class="summary-row"><span>Điểm tích lũy của hóa đơn</span><strong>${esc(invoice?.[6]||0)} điểm</strong></div><div class="summary-row total"><span>Tổng thanh toán</span><strong>${esc(invoice?.[5]||'0 ₫')}</strong></div>`,
     ()=>{
       const printWindow=window.open('','_blank');
       if(!printWindow){toast('Trình duyệt đã chặn cửa sổ in hóa đơn.',true);return}
@@ -874,9 +933,9 @@ function openAdminAccountModal(){
       const username=document.getElementById('adminAccountUsername').value.trim();
       const password=document.getElementById('adminAccountPassword').value;
       if(name.length<2||name.length>100){toast('Họ tên phải từ 2 đến 100 ký tự.',true);return false}
-      if(!/^0[0-9]{9}$/.test(phone)){toast('Số điện thoại phải có 10 chữ số và bắt đầu bằng 0.',true);return false}
+      if(!/^0[35789][0-9]{8}$/.test(phone)){toast('Số điện thoại phải có 10 chữ số di động Việt Nam, bắt đầu bằng 03, 05, 07, 08 hoặc 09.',true);return false}
       if(!/^[a-zA-Z0-9_]{4,50}$/.test(username)){toast('Tên đăng nhập phải từ 4 đến 50 ký tự, không dấu và không khoảng trắng.',true);return false}
-      if(password.length<6||password.length>50){toast('Mật khẩu phải từ 6 đến 50 ký tự.',true);return false}
+      if(password.length<6||password.length>50||password.trim()!==password||/\s/.test(password)){toast('Mật khẩu phải từ 6 đến 50 ký tự, không khoảng trắng đầu/cuối và không chứa khoảng trắng.',true);return false}
       const accounts=getAdminAccounts();
       if(accounts.some(row=>row[2]===username)){toast('Tên đăng nhập đã tồn tại.',true);return false}
       const role=document.getElementById('adminAccountRole').value;

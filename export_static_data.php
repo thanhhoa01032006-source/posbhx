@@ -13,7 +13,8 @@ $days=[
 $reports=[];
 $shifts=[];
 $invoiceStmt=$pdo->prepare('SELECT hd.SoHD,hd.NgayLap,COALESCE(kh.TenKH,\'Khách vãng lai\') TenKH,
-        COALESCE(kh.SDT,\'\') SDT,nv.TenNV,pt.TenPhuongThuc,tt.TenTrangThaiHD,hd.TongThanhToan
+        COALESCE(kh.SDT,\'\') SDT,nv.TenNV,pt.TenPhuongThuc,tt.TenTrangThaiHD,hd.TongThanhToan,
+        FLOOR(hd.TongThanhToan/100) AS DiemTichLuy
     FROM HOA_DON hd
     JOIN NHAN_VIEN nv ON nv.MaNV=hd.FK_MaNV
     JOIN PHUONG_THUC_THANH_TOAN pt ON pt.MaPhuongThuc=hd.FK_MaPhuongThuc

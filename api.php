@@ -251,9 +251,12 @@ if($action==='employee_save'){
     $role=(string)($input['role']??'Nhân viên bán hàng');
     $status=(int)($input['status']??1);
     if(mb_strlen($name)<2||mb_strlen($name)>100)json_response(['success'=>false,'message'=>'Họ tên nhân viên phải từ 2 đến 100 ký tự.'],422);
-    if(!preg_match('/^0[0-9]{9}$/',$phone))json_response(['success'=>false,'message'=>'Số điện thoại phải có 10 chữ số và bắt đầu bằng 0.'],422);
+    if(!preg_match('/^0[35789][0-9]{8}$/',$phone))json_response(['success'=>false,'message'=>'Số điện thoại phải có 10 chữ số di động Việt Nam, bắt đầu bằng 03, 05, 07, 08 hoặc 09.'],422);
     if(!preg_match('/^[a-zA-Z0-9_]{4,50}$/',$username))json_response(['success'=>false,'message'=>'Tên đăng nhập không hợp lệ.'],422);
-    if(strlen($password)<6||strlen($password)>50)json_response(['success'=>false,'message'=>'Mật khẩu phải từ 6 đến 50 ký tự.'],422);
+    if(strlen($password)<6||strlen($password)>50||trim($password)!==$password||str_contains($password,' '))json_response(['success'=>false,'message'=>'Mật khẩu phải từ 6 đến 50 ký tự, không khoảng trắng đầu/cuối và không chứa khoảng trắng.'],422);
+    $phoneCheck=$pdo->prepare('SELECT MaNV FROM NHAN_VIEN WHERE SDT=?');
+    $phoneCheck->execute([$phone]);
+    if($phoneCheck->fetch())json_response(['success'=>false,'message'=>'Số điện thoại đã được sử dụng bởi nhân viên khác.'],422);
     $roleId=$role==='Quản lý'?2:($role==='Quản trị'?3:1);
     $pdo->beginTransaction();
     try{
@@ -295,18 +298,21 @@ if($action==='promotion_save'){
 
 if($action==='customer_search'){
     $phone=trim((string)($input['phone']??''));
-    if(!preg_match('/^0[0-9]{9}$/',$phone))json_response(['success'=>false,'message'=>'Số điện thoại phải có 10 chữ số và bắt đầu bằng 0.'],422);
+    if(!preg_match('/^0[35789][0-9]{8}$/',$phone))json_response(['success'=>false,'message'=>'Số điện thoại phải có 10 chữ số di động Việt Nam, bắt đầu bằng 03, 05, 07, 08 hoặc 09.'],422);
     $stmt=$pdo->prepare('SELECT kh.MaKH,kh.TenKH,kh.SDT,kh.DiemTichLuy,hang.TenHang FROM KHACH_HANG kh JOIN HANG_THANH_VIEN hang ON hang.MaHang=kh.FK_MaHang WHERE kh.SDT=?');
     $stmt->execute([$phone]);
-    $customer=$stmt->fetch();
-    json_response(['success'=>true,'found'=>(bool)$customer,'customer'=>$customer]);
+    $customers=$stmt->fetchAll();
+    json_response(['success'=>true,'found'=>count($customers)>0,'customer'=>count($customers)===1?$customers[0]:null,'customers'=>$customers]);
 }
 
 if($action==='customer_save'){
     $name=trim((string)($input['name']??''));
     $phone=trim((string)($input['phone']??''));
     if(mb_strlen($name)<2||mb_strlen($name)>100)json_response(['success'=>false,'message'=>'Họ tên khách hàng phải từ 2 đến 100 ký tự.'],422);
-    if(!preg_match('/^0[0-9]{9}$/',$phone))json_response(['success'=>false,'message'=>'Số điện thoại không hợp lệ.'],422);
+    if(!preg_match('/^0[35789][0-9]{8}$/',$phone))json_response(['success'=>false,'message'=>'Số điện thoại phải có 10 chữ số di động Việt Nam, bắt đầu bằng 03, 05, 07, 08 hoặc 09.'],422);
+    $employeePhone=$pdo->prepare('SELECT MaNV FROM NHAN_VIEN WHERE SDT=?');
+    $employeePhone->execute([$phone]);
+    if($employeePhone->fetch())json_response(['success'=>false,'message'=>'Số điện thoại đã được sử dụng bởi nhân viên.'],422);
     try{$stmt=$pdo->prepare('INSERT INTO KHACH_HANG(TenKH,SDT,DiemTichLuy,FK_MaHang) VALUES(?,?,0,1)');$stmt->execute([$name,$phone]);json_response(['success'=>true,'id'=>(int)$pdo->lastInsertId()]);}
     catch(Throwable $e){json_response(['success'=>false,'message'=>'Số điện thoại khách hàng đã tồn tại.'],422);}
 }
@@ -358,7 +364,8 @@ if($action==='checkout'){
 if($action==='invoices'){
     require_role(['Nhân viên bán hàng','Quản lý','Quản trị']);
     $number=trim((string)($input['number']??''));$phone=trim((string)($input['phone']??''));$from=trim((string)($input['from']??''));$to=trim((string)($input['to']??''));
-    $sql='SELECT hd.SoHD,hd.NgayLap,COALESCE(kh.TenKH,\'Khách vãng lai\') TenKH,COALESCE(kh.SDT,\'\') SDT,nv.TenNV,pt.TenPhuongThuc,tt.TenTrangThaiHD,hd.TongThanhToan
+    $sql='SELECT hd.SoHD,hd.NgayLap,COALESCE(kh.TenKH,\'Khách vãng lai\') TenKH,COALESCE(kh.SDT,\'\') SDT,nv.TenNV,pt.TenPhuongThuc,tt.TenTrangThaiHD,hd.TongThanhToan,
+                 FLOOR(hd.TongThanhToan/100) AS DiemTichLuy
           FROM HOA_DON hd JOIN NHAN_VIEN nv ON nv.MaNV=hd.FK_MaNV
           JOIN PHUONG_THUC_THANH_TOAN pt ON pt.MaPhuongThuc=hd.FK_MaPhuongThuc
           JOIN TRANG_THAI_HOA_DON tt ON tt.MaTrangThaiHD=hd.FK_MaTrangThaiHD
