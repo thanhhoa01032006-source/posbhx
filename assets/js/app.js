@@ -18,6 +18,17 @@ let products = (window.STATIC_PRODUCTS || []).slice();
 let cart = [];
 let currentPage = 'pos';
 let currentPayment = 'Tiền mặt';
+const staticImageOverrides={
+  1:'assets/images/8935000001001.webp',
+  2:'assets/images/8935000001002.webp',
+  3:'assets/images/8935000001003.webp',
+  4:'assets/images/8935000001004.webp',
+  5:'assets/images/8935000001005.webp',
+  6:'assets/images/8935000001006.webp',
+  7:'assets/images/8935000001007.webp',
+  8:'assets/images/8935000001008.webp',
+  9:'assets/images/8935000001009.webp'
+};
 let categories = [
   'Gạo & thực phẩm khô','Nước giải khát','Trứng & thịt','Sữa & sữa chua','Mì & ăn liền',
   'Dầu ăn & gia vị','Ăn sáng & ngũ cốc','Bánh kẹo','Trà & cà phê','Vệ sinh gia đình',
@@ -55,6 +66,8 @@ function saveProductImage(barcode,dataUrl){
   // Ảnh sản phẩm được lưu trong MySQL; không dùng LocalStorage làm nguồn dữ liệu.
 }
 function getProductImage(p){
+  const override=staticImageOverrides[p.id];
+  if(override)return override;
   if(typeof p.image!=='string'||!p.image)return '';
   if(p.image.startsWith('data:image/')||p.image.startsWith('assets/images/')||p.image.startsWith('images/'))return p.image;
   return '';
@@ -70,6 +83,8 @@ function init(){
     renderNav(currentUser);
     loadDatabaseData();
   }
+  const savedStaticProducts=JSON.parse(localStorage.getItem('bhxStaticProducts')||'null');
+  if(Array.isArray(savedStaticProducts)&&savedStaticProducts.length)products=savedStaticProducts.map(p=>({...p}));
   document.getElementById('loginForm').addEventListener('submit',login);
   document.getElementById('togglePassword').addEventListener('click',()=>{
     const input=document.getElementById('password');
@@ -289,6 +304,8 @@ function staticApiFallback(action,data={}){
 
 async function loadDatabaseData(){
   try{
+    const savedStaticProducts=JSON.parse(localStorage.getItem('bhxStaticProducts')||'null');
+    if(Array.isArray(savedStaticProducts)&&savedStaticProducts.length)products=savedStaticProducts.map(p=>({...p}));
     const [productResult,categoryResult,promotionResult,employeeResult]=await Promise.all([
       apiPost('products').catch(()=>({success:true,items:[]})),
       apiPost('categories').catch(()=>({success:true,items:[]})),
@@ -552,6 +569,18 @@ function openProductModal(id){
       }else{
         products.push({id:Math.max(...products.map(x=>x.id))+1,barcode,name,category:document.getElementById('mpCategory').value,price,stock:0,min:0,unit:document.getElementById('mpUnit').value.trim()||'cái',status:document.getElementById('mpStatus').value});
       }
+      try{
+        const persisted=JSON.parse(localStorage.getItem('bhxStaticProducts')||'null');
+        const source=Array.isArray(persisted)?persisted:window.STATIC_PRODUCTS||[];
+        let list=source.map(p=>({...p}));
+        if(id){
+          const index=list.findIndex(p=>p.id===id||p.barcode===barcode);
+          if(index>=0)list[index]={...list[index],barcode,name,category:document.getElementById('mpCategory').value,price,unit:document.getElementById('mpUnit').value.trim(),status:document.getElementById('mpStatus').value};
+        }else{
+          list.push({id:Math.max(0,...list.map(p=>p.id))+1,barcode,name,category:document.getElementById('mpCategory').value,price,stock:0,min:0,unit:document.getElementById('mpUnit').value.trim()||'cái',status:document.getElementById('mpStatus').value,image:'assets/images/default.svg'});
+        }
+        localStorage.setItem('bhxStaticProducts',JSON.stringify(list));
+      }catch{}
       const categoryRow=categoryRows.find(c=>c.name===document.getElementById('mpCategory').value);
       apiPost('product_save',{
         id:id||0,name,barcode,category:categoryRow?.id||1,price,
