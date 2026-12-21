@@ -320,21 +320,58 @@ if($action==='promotions'){
     json_response(['success'=>true,'items'=>$items]);
 }
 
-if($action==='promotion_save'){
+if(in_array($action,['promotion_save','promotion_update'],true)){
     require_role(['Quản lý','Quản trị']);
+    $id=(int)($input['id']??0);
     $name=trim((string)($input['name']??''));
     $type=(int)($input['type']??0);
     $percent=(float)($input['percent']??0);
     $minimum=(int)($input['minimum']??0);
     $from=(string)($input['from']??'');
     $to=(string)($input['to']??'');
-    if($name==='')json_response(['success'=>false,'message'=>'Tên chương trình không được để trống.'],422);
+    $categoryIds=json_decode((string)($input['category_ids']??'[]'),true);
+    if(!is_array($categoryIds))json_response(['success'=>false,'message'=>'Danh mục áp dụng không hợp lệ.'],422);
+    $categoryIds=array_values(array_unique(array_map('intval',$categoryIds)));
+    if($name===''||mb_strlen($name)>100)json_response(['success'=>false,'message'=>'Tên chương trình phải từ 1 đến 100 ký tự.'],422);
     if($percent<=0||$percent>100)json_response(['success'=>false,'message'=>'Phần trăm giảm phải lớn hơn 0 và không quá 100.'],422);
     if(!$from||!$to||$from>$to)json_response(['success'=>false,'message'=>'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.'],422);
+    if(!in_array($type,[1,2],true))json_response(['success'=>false,'message'=>'Loại khuyến mãi không hợp lệ.'],422);
     if($type===1&&$minimum<=0)json_response(['success'=>false,'message'=>'Khuyến mãi theo hóa đơn phải có giá trị đơn tối thiểu.'],422);
-    $stmt=$pdo->prepare('INSERT INTO KHUYEN_MAI(TenKM,FK_MaLoaiKM,PhanTramGiam,GiaTriDonToiThieu,NgayBD,NgayKT) VALUES(?,?,?,?,?,?)');
-    $stmt->execute([$name,$type,$percent,$type===1?$minimum:null,$from,$to]);
-    json_response(['success'=>true,'id'=>(int)$pdo->lastInsertId()]);
+    if($minimum<0)json_response(['success'=>false,'message'=>'Giá trị đơn tối thiểu không hợp lệ.'],422);
+    if($type===2&&!$categoryIds)json_response(['success'=>false,'message'=>'Vui lòng chọn ít nhất một danh mục áp dụng.'],422);
+    if(array_filter($categoryIds,function($categoryId){return $categoryId<=0;}))json_response(['success'=>false,'message'=>'Danh mục áp dụng không hợp lệ.'],422);
+    $pdo->beginTransaction();
+    try{
+        if($categoryIds){
+            $placeholders=implode(',',array_fill(0,count($categoryIds),'?'));
+            $stmt=$pdo->prepare("SELECT MaDanhMuc FROM DANH_MUC_SP WHERE MaDanhMuc IN ($placeholders)");
+            $stmt->execute($categoryIds);
+            if(count($stmt->fetchAll())!==count($categoryIds))throw new RuntimeException('Danh mục áp dụng không tồn tại.');
+        }
+        if($action==='promotion_save'){
+            $stmt=$pdo->prepare('INSERT INTO KHUYEN_MAI(TenKM,FK_MaLoaiKM,PhanTramGiam,GiaTriDonToiThieu,NgayBD,NgayKT) VALUES(?,?,?,?,?,?)');
+            $stmt->execute([$name,$type,$percent,$minimum?:null,$from,$to]);
+            $id=(int)$pdo->lastInsertId();
+        }else{
+            if($id<=0)throw new RuntimeException('Mã khuyến mãi không hợp lệ.');
+            $stmt=$pdo->prepare('SELECT MaKM FROM KHUYEN_MAI WHERE MaKM=? FOR UPDATE');
+            $stmt->execute([$id]);
+            if(!$stmt->fetch())throw new RuntimeException('Không tìm thấy khuyến mãi cần sửa.');
+            $stmt=$pdo->prepare('UPDATE KHUYEN_MAI SET TenKM=?,FK_MaLoaiKM=?,PhanTramGiam=?,GiaTriDonToiThieu=?,NgayBD=?,NgayKT=? WHERE MaKM=?');
+            $stmt->execute([$name,$type,$percent,$minimum?:null,$from,$to,$id]);
+            $stmt=$pdo->prepare('DELETE FROM CHI_TIET_KM_DANH_MUC WHERE FK_MaKM=?');
+            $stmt->execute([$id]);
+        }
+        if($categoryIds){
+            $stmt=$pdo->prepare('INSERT INTO CHI_TIET_KM_DANH_MUC(FK_MaKM,FK_MaDanhMuc) VALUES(?,?)');
+            foreach($categoryIds as $categoryId)$stmt->execute([$id,$categoryId]);
+        }
+        $pdo->commit();
+        json_response(['success'=>true,'id'=>$id]);
+    }catch(Throwable $e){
+        if($pdo->inTransaction())$pdo->rollBack();
+        json_response(['success'=>false,'message'=>$e->getMessage()],422);
+    }
 }
 
 if($action==='customer_search'){

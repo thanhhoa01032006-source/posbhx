@@ -436,17 +436,90 @@ async function actionHandler(req,res){
     const minimum=integer(input.minimum);
     const from=text(input.from);
     const to=text(input.to);
+    let categoryIds=input.category_ids;
+    if(typeof categoryIds==='string'){
+      try{categoryIds=JSON.parse(categoryIds)}catch{throw new HttpError(422,'Danh mục áp dụng không hợp lệ.');}
+    }
+    if(!Array.isArray(categoryIds))categoryIds=[];
+    categoryIds=[...new Set(categoryIds.map(integer))];
     if(!name)throw new HttpError(422,'Tên chương trình không được để trống.');
     if(!Number.isFinite(percent)||percent<=0||percent>100)throw new HttpError(422,'Phần trăm giảm phải lớn hơn 0 và không quá 100.');
     if(!validDate(from)||!validDate(to)||from>to)throw new HttpError(422,'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.');
     if(![1,2].includes(type))throw new HttpError(422,'Loại khuyến mãi không hợp lệ.');
     if(!Number.isSafeInteger(minimum)||minimum<0)throw new HttpError(422,'Giá trị đơn tối thiểu không hợp lệ.');
     if(type===1&&minimum<=0)throw new HttpError(422,'Khuyến mãi theo hóa đơn phải có giá trị đơn tối thiểu.');
-    const [result]=await pool.execute(
-      'INSERT INTO KHUYEN_MAI(TenKM,FK_MaLoaiKM,PhanTramGiam,GiaTriDonToiThieu,NgayBD,NgayKT) VALUES(?,?,?,?,?,?)',
-      [name,type,percent,type===1?minimum:null,from,to]
-    );
-    return res.json({success:true,id:result.insertId});
+    if(type===2&&!categoryIds.length)throw new HttpError(422,'Vui lòng chọn ít nhất một danh mục áp dụng.');
+    if(categoryIds.some(id=>!Number.isSafeInteger(id)||id<=0))throw new HttpError(422,'Danh mục áp dụng không hợp lệ.');
+    const saved=await transaction(async connection=>{
+      if(categoryIds.length){
+        const [matches]=await connection.query(
+          `SELECT MaDanhMuc FROM DANH_MUC_SP WHERE MaDanhMuc IN (${categoryIds.map(()=>'?').join(',')})`,
+          categoryIds
+        );
+        if(matches.length!==categoryIds.length)throw new HttpError(422,'Danh mục áp dụng không tồn tại.');
+      }
+      const [result]=await connection.execute(
+        'INSERT INTO KHUYEN_MAI(TenKM,FK_MaLoaiKM,PhanTramGiam,GiaTriDonToiThieu,NgayBD,NgayKT) VALUES(?,?,?,?,?,?)',
+        [name,type,percent,minimum||null,from,to]
+      );
+      if(categoryIds.length){
+        await connection.query(
+          'INSERT INTO CHI_TIET_KM_DANH_MUC(FK_MaKM,FK_MaDanhMuc) VALUES ?',
+          [categoryIds.map(categoryId=>[result.insertId,categoryId])]
+        );
+      }
+      return result.insertId;
+    });
+    return res.json({success:true,id:saved});
+  }
+
+  if(action==='promotion_update'){
+    requireRole(user,['Quản lý','Quản trị']);
+    const id=integer(input.id);
+    const name=text(input.name);
+    const type=integer(input.type);
+    const percent=Number(input.percent);
+    const minimum=integer(input.minimum);
+    const from=text(input.from);
+    const to=text(input.to);
+    let categoryIds=input.category_ids;
+    if(typeof categoryIds==='string'){
+      try{categoryIds=JSON.parse(categoryIds)}catch{throw new HttpError(422,'Danh mục áp dụng không hợp lệ.');}
+    }
+    if(!Array.isArray(categoryIds))categoryIds=[];
+    categoryIds=[...new Set(categoryIds.map(integer))];
+    if(!Number.isSafeInteger(id)||id<=0)throw new HttpError(422,'Mã khuyến mãi không hợp lệ.');
+    if(!name)throw new HttpError(422,'Tên chương trình không được để trống.');
+    if(!Number.isFinite(percent)||percent<=0||percent>100)throw new HttpError(422,'Phần trăm giảm phải lớn hơn 0 và không quá 100.');
+    if(!validDate(from)||!validDate(to)||from>to)throw new HttpError(422,'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.');
+    if(![1,2].includes(type))throw new HttpError(422,'Loại khuyến mãi không hợp lệ.');
+    if(!Number.isSafeInteger(minimum)||minimum<0)throw new HttpError(422,'Giá trị đơn tối thiểu không hợp lệ.');
+    if(type===1&&minimum<=0)throw new HttpError(422,'Khuyến mãi theo hóa đơn phải có giá trị đơn tối thiểu.');
+    if(type===2&&!categoryIds.length)throw new HttpError(422,'Vui lòng chọn ít nhất một danh mục áp dụng.');
+    if(categoryIds.some(categoryId=>!Number.isSafeInteger(categoryId)||categoryId<=0))throw new HttpError(422,'Danh mục áp dụng không hợp lệ.');
+    await transaction(async connection=>{
+      const [promotions]=await connection.execute('SELECT MaKM FROM KHUYEN_MAI WHERE MaKM=? FOR UPDATE',[id]);
+      if(!promotions.length)throw new HttpError(404,'Không tìm thấy khuyến mãi cần sửa.');
+      if(categoryIds.length){
+        const [matches]=await connection.query(
+          `SELECT MaDanhMuc FROM DANH_MUC_SP WHERE MaDanhMuc IN (${categoryIds.map(()=>'?').join(',')})`,
+          categoryIds
+        );
+        if(matches.length!==categoryIds.length)throw new HttpError(422,'Danh mục áp dụng không tồn tại.');
+      }
+      await connection.execute(
+        'UPDATE KHUYEN_MAI SET TenKM=?,FK_MaLoaiKM=?,PhanTramGiam=?,GiaTriDonToiThieu=?,NgayBD=?,NgayKT=? WHERE MaKM=?',
+        [name,type,percent,minimum||null,from,to,id]
+      );
+      await connection.execute('DELETE FROM CHI_TIET_KM_DANH_MUC WHERE FK_MaKM=?',[id]);
+      if(categoryIds.length){
+        await connection.query(
+          'INSERT INTO CHI_TIET_KM_DANH_MUC(FK_MaKM,FK_MaDanhMuc) VALUES ?',
+          [categoryIds.map(categoryId=>[id,categoryId])]
+        );
+      }
+    });
+    return res.json({success:true,id});
   }
 
   if(action==='customer_search'){

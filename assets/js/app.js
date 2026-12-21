@@ -244,6 +244,7 @@ async function logout(){
 async function apiPost(action,data={}){
   const payload={action,...data};
   if(data.cart)payload.cart=JSON.stringify(data.cart);
+  if(data.category_ids)payload.category_ids=JSON.stringify(data.category_ids);
   if(usesStaticData()){
     return staticApiFallback(action,data);
   }
@@ -328,8 +329,62 @@ async function staticApiFallback(action,data={}){
     }))};
   }
   if(action==='promotion_save'){
+    const name=String(data.name||'').trim();
+    const typeId=Number(data.type);
+    const type=typeId===1?'Giảm theo hóa đơn':typeId===2?'Giảm theo sản phẩm':'';
+    const percent=Number(data.percent);
+    const minimum=Number(data.minimum||0);
+    const from=String(data.from||'');
+    const to=String(data.to||'');
+    const categoryIds=[...new Set((Array.isArray(data.category_ids)?data.category_ids:[]).map(Number))];
+    if(!name||name.length>100)throw new Error('Tên chương trình phải từ 1 đến 100 ký tự.');
+    if(!type)throw new Error('Loại khuyến mãi không hợp lệ.');
+    if(!Number.isFinite(percent)||percent<=0||percent>100)throw new Error('Phần trăm giảm phải lớn hơn 0 và không quá 100.');
+    if(!Number.isSafeInteger(minimum)||minimum<0)throw new Error('Giá trị đơn tối thiểu không hợp lệ.');
+    if(typeId===1&&minimum<=0)throw new Error('Khuyến mãi theo hóa đơn phải có giá trị đơn tối thiểu.');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to)throw new Error('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.');
+    if(typeId===2&&!categoryIds.length)throw new Error('Vui lòng chọn ít nhất một danh mục áp dụng.');
+    const validCategoryIds=new Set(categoryRows.length?categoryRows.map(row=>Number(row.id)):categories.map((_,index)=>index+1));
+    if(categoryIds.some(id=>!Number.isInteger(id)||!validCategoryIds.has(id)))throw new Error('Danh mục áp dụng không hợp lệ.');
+    const id=Math.max(0,...promotions.map(p=>Number(p[8])||0))+1;
+    const names=categoryIds.map(categoryId=>categoryRows.find(row=>Number(row.id)===categoryId)?.name||categories[categoryId-1]);
+    promotions.push([
+      `KM${String(id).padStart(3,'0')}`,name,type,`${percent}%`,
+      from.split('-').reverse().join('/'),to.split('-').reverse().join('/'),'Đang hiệu lực',
+      minimum,id,categoryIds,names,from,to
+    ]);
     localStorage.setItem('bhxStaticPromotions',JSON.stringify(promotions));
-    return {success:true};
+    return {success:true,id};
+  }
+  if(action==='promotion_update'){
+    const id=Number(data.id);
+    const typeId=Number(data.type);
+    const type=typeId===1?'Giảm theo hóa đơn':typeId===2?'Giảm theo sản phẩm':'';
+    const name=String(data.name||'').trim();
+    const percent=Number(data.percent);
+    const minimum=Number(data.minimum||0);
+    const from=String(data.from||'');
+    const to=String(data.to||'');
+    const categoryIds=[...new Set((Array.isArray(data.category_ids)?data.category_ids:[]).map(Number))];
+    const promotion=promotions.find(item=>Number(item[8])===id);
+    if(!promotion)throw new Error('Không tìm thấy khuyến mãi cần sửa.');
+    if(!name||name.length>100)throw new Error('Tên chương trình phải từ 1 đến 100 ký tự.');
+    if(!type)throw new Error('Loại khuyến mãi không hợp lệ.');
+    if(!Number.isFinite(percent)||percent<=0||percent>100)throw new Error('Phần trăm giảm phải lớn hơn 0 và không quá 100.');
+    if(!Number.isSafeInteger(minimum)||minimum<0)throw new Error('Giá trị đơn tối thiểu không hợp lệ.');
+    if(typeId===1&&minimum<=0)throw new Error('Khuyến mãi theo hóa đơn phải có giá trị đơn tối thiểu.');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to)throw new Error('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.');
+    if(typeId===2&&!categoryIds.length)throw new Error('Vui lòng chọn ít nhất một danh mục áp dụng.');
+    const validCategoryIds=new Set(categoryRows.length?categoryRows.map(row=>Number(row.id)):categories.map((_,categoryIndex)=>categoryIndex+1));
+    if(categoryIds.some(categoryId=>!Number.isInteger(categoryId)||!validCategoryIds.has(categoryId)))throw new Error('Danh mục áp dụng không hợp lệ.');
+    const names=categoryIds.map(categoryId=>categoryRows.find(row=>Number(row.id)===categoryId)?.name||categories[categoryId-1]);
+    promotions[promotions.indexOf(promotion)]=[
+      promotion[0],name,type,`${percent}%`,
+      from.split('-').reverse().join('/'),to.split('-').reverse().join('/'),'Đang hiệu lực',
+      minimum,id,categoryIds,names,from,to
+    ];
+    localStorage.setItem('bhxStaticPromotions',JSON.stringify(promotions));
+    return {success:true,id};
   }
   if(action==='employees'){
     const baseItems=staticBaseEmployees.map((e,i)=>({
@@ -847,9 +902,12 @@ function openPromotionManager(){
   const choices=(promotions||[]).map(normalizePromotion);
   const cards=choices.map((promo,index)=>{
     const eligibility=promotionEligibility(promo);
-    const condition=promo.type==='Giảm theo hóa đơn'
-      ?`Giá trị đơn tối thiểu: ${promo.minimum?formatMoney(promo.minimum):'Không quy định'}`
-      :`Danh mục áp dụng: ${promo.categoryNames.length?esc(promo.categoryNames.join(', ')):'Chưa được cấu hình'}`;
+    const condition=[
+      `Giá trị đơn tối thiểu: ${promo.minimum?formatMoney(promo.minimum):'Không quy định'}`,
+      ...(promo.type==='Giảm theo sản phẩm'
+        ?[`Danh mục áp dụng: ${promo.categoryNames.length?esc(promo.categoryNames.join(', ')):'Chưa được cấu hình'}`]
+        :[])
+    ].join(' · ');
     const dates=`${esc(promo.fromDisplay)} – ${esc(promo.toDisplay)}`;
     return `<article class="promotion-choice ${eligibility.eligible?'eligible':'ineligible'} ${selectedInvoicePromotion?.id===promo.id?'selected':''}">
       <div class="promotion-choice-heading">
@@ -1156,17 +1214,25 @@ function openCategoryModal(index){
   });
 }
 function renderPromotions(){
-  document.getElementById('pageContent').innerHTML=`<div class="toolbar"><div></div><button class="primary-button" onclick="openPromotionModal()">Thêm khuyến mãi</button></div><div class="table-wrap"><table><thead><tr><th>Mã KM</th><th>Tên chương trình</th><th>Loại</th><th>Giảm</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th><th>Trạng thái</th></tr></thead><tbody>${promotions.map(r=>`<tr>${r.slice(0,7).map((v,i)=>i===6?`<td><span class="tag green">${v}</span></td>`:`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  document.getElementById('pageContent').innerHTML=`<div class="toolbar"><div></div><button class="primary-button" onclick="openPromotionModal()">Thêm khuyến mãi</button></div><div class="table-wrap"><table><thead><tr><th>Mã KM</th><th>Tên chương trình</th><th>Loại</th><th>Giảm</th><th>Danh mục áp dụng</th><th>Đơn tối thiểu</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th><th>Trạng thái</th><th></th></tr></thead><tbody>${promotions.map((r,index)=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${r[2]==='Giảm theo sản phẩm'?esc((r[10]||[]).join(', ')||'Chưa cấu hình'): '—'}</td><td>${formatMoney(Number(r[7]||0))}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td><span class="tag green">${esc(r[6])}</span></td><td><div class="table-actions"><button onclick="openPromotionModal(${index})">Sửa</button></div></td></tr>`).join('')}</tbody></table></div>`;
 }
-function openPromotionModal(){
-  openModal('Thêm khuyến mãi',`
+function openPromotionModal(index){
+  const existing=Number.isInteger(index)?promotions[index]:null;
+  const promo=existing?normalizePromotion(existing):null;
+  const now=new Date();
+  const dateValue=date=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+  const today=dateValue(now);
+  const monthEnd=new Date(now.getFullYear(),now.getMonth()+1,0);
+  const selectedCategories=new Set(promo?.categoryIds||[]);
+  openModal(existing?'Sửa khuyến mãi':'Thêm khuyến mãi',`
     <div class="form-grid">
-      <div class="field full"><label>Tên chương trình</label><input id="promoName" maxlength="100"></div>
-      <div class="field"><label>Loại khuyến mãi</label><select id="promoType"><option>Giảm theo sản phẩm</option><option>Giảm theo hóa đơn</option></select></div>
-      <div class="field"><label>Phần trăm giảm</label><input id="promoPercent" type="number" min="0.01" max="100" step="0.01" value="5"></div>
-      <div class="field"><label>Ngày bắt đầu</label><input id="promoFrom" type="date" value="2026-07-01"></div>
-      <div class="field"><label>Ngày kết thúc</label><input id="promoTo" type="date" value="2026-07-31"></div>
-      <div class="field full" id="promoMinimumField"><label>Giá trị đơn tối thiểu</label><input id="promoMinimum" type="number" min="0" value="500000"></div>
+      <div class="field full"><label>Tên chương trình</label><input id="promoName" maxlength="100" value="${esc(promo?.name||'')}"></div>
+      <div class="field"><label>Loại khuyến mãi</label><select id="promoType"><option ${promo?.type==='Giảm theo sản phẩm'?'selected':''}>Giảm theo sản phẩm</option><option ${promo?.type==='Giảm theo hóa đơn'?'selected':''}>Giảm theo hóa đơn</option></select></div>
+      <div class="field"><label>Phần trăm giảm</label><input id="promoPercent" type="number" min="0.01" max="100" step="0.01" value="${promo?.percent||5}"></div>
+      <div class="field"><label>Ngày bắt đầu</label><input id="promoFrom" type="date" value="${esc(promo?.from||today)}"></div>
+      <div class="field"><label>Ngày kết thúc</label><input id="promoTo" type="date" value="${esc(promo?.to||dateValue(monthEnd))}"></div>
+      <div class="field full"><label>Giá trị đơn tối thiểu (đ)</label><input id="promoMinimum" type="number" min="0" step="1" value="${promo?.minimum??200000}"><small>Điều kiện tính trên tổng tiền toàn giỏ hàng, áp dụng cho cả khuyến mãi sản phẩm.</small></div>
+      <div class="field full" id="promoCategoryField"><label>Danh mục sản phẩm áp dụng</label><div id="promoCategories" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:180px;overflow:auto;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:8px">${categories.map((name,categoryIndex)=>{const categoryId=Number(categoryRows.find(row=>row.name===name)?.id||categoryIndex+1);return `<label style="display:flex;align-items:center;gap:8px;font-weight:500"><input type="checkbox" data-category-id="${categoryId}" ${selectedCategories.has(categoryId)?'checked':''}>${esc(name)}</label>`}).join('')}</div><small>Khuyến mãi theo sản phẩm áp dụng cho mọi sản phẩm thuộc danh mục đã chọn; chọn “Mì & ăn liền” sẽ bao gồm các loại mì trong danh mục này.</small></div>
     </div>`,
     ()=>{
       const name=document.getElementById('promoName').value.trim();
@@ -1178,17 +1244,22 @@ function openPromotionModal(){
       if(!from||!to||from>to){toast('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.',true);return false}
       const type=document.getElementById('promoType').value;
       const minimum=Number(document.getElementById('promoMinimum').value);
-      if(type==='Giảm theo hóa đơn'&&(!Number.isFinite(minimum)||minimum<0)){toast('Giá trị đơn tối thiểu không hợp lệ.',true);return false}
-      promotions.push([`KM${String(promotions.length+1).padStart(3,'0')}`,name,type,percent+'%',from.split('-').reverse().join('/'),to.split('-').reverse().join('/'),'Đang hiệu lực',type==='Giảm theo hóa đơn'?minimum:0,0,[],[],from,to]);
-      apiPost('promotion_save',{name,type:type==='Giảm theo hóa đơn'?1:2,percent,minimum,from,to})
+      if(!Number.isSafeInteger(minimum)||minimum<0){toast('Giá trị đơn tối thiểu phải là số nguyên không âm.',true);return false}
+      if(type==='Giảm theo hóa đơn'&&minimum<=0){toast('Khuyến mãi theo hóa đơn phải có giá trị đơn tối thiểu.',true);return false}
+      const categoryIds=type==='Giảm theo sản phẩm'
+        ?[...document.querySelectorAll('#promoCategories input:checked')].map(input=>Number(input.dataset.categoryId))
+        :[];
+      if(type==='Giảm theo sản phẩm'&&!categoryIds.length){toast('Vui lòng chọn ít nhất một danh mục áp dụng.',true);return false}
+      const payload={name,type:type==='Giảm theo hóa đơn'?1:2,percent,minimum,from,to,category_ids:categoryIds};
+      const action=existing?'promotion_update':'promotion_save';
+      if(existing)payload.id=Number(existing[8]);
+      apiPost(action,payload)
         .then(async()=>{await loadDatabaseData();renderPromotions();toast('Đã lưu khuyến mãi.')})
         .catch(error=>toast(error.message,true));
     });
   const type=document.getElementById('promoType');
-  if(type)type.addEventListener('change',()=>{
-    const field=document.getElementById('promoMinimumField');
-    if(field)field.style.display=type.value==='Giảm theo hóa đơn'?'':'none';
-  });
+  if(type)type.addEventListener('change',()=>{document.getElementById('promoCategoryField').style.display=type.value==='Giảm theo sản phẩm'?'':'none'});
+  if(type)document.getElementById('promoCategoryField').style.display=type.value==='Giảm theo sản phẩm'?'':'none';
 }
 
 function renderEmployees(){
