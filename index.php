@@ -9,7 +9,7 @@ $user = $_SESSION['user'] ?? null;
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bách Hóa Xanh POS</title>
-  <link rel="stylesheet" href="assets/css/style.css?v=3">
+  <link rel="stylesheet" href="assets/css/style.css?v=4">
 </head>
 <body>
   <div id="loginPage" class="login-page">
@@ -38,7 +38,6 @@ $user = $_SESSION['user'] ?? null;
       </label>
       <p id="loginError" class="form-error" role="alert"></p>
       <button class="primary-button login-button" type="submit">Đăng nhập</button>
-      <div class="demo-hint">Demo: <b>quantri</b>, <b>quanly</b> hoặc <b>nhanvien</b> / <b>Bhx@123</b></div>
     </form>
   </div>
 

@@ -31,7 +31,7 @@ button{cursor:pointer}
 .primary-button,.secondary-button,.danger-button{height:42px;border-radius:8px;border:0;padding:0 16px;font-weight:750}
 .primary-button{background:var(--green-700);color:#fff}.primary-button:hover{background:var(--green-800)}
 .secondary-button{background:#eef3ef;color:var(--ink);border:1px solid var(--line)}.danger-button{background:#fff0f0;color:var(--danger);border:1px solid #f2cccc}
-.login-button{width:100%;margin-top:22px}.demo-hint{text-align:center;color:var(--muted);font-size:12px;margin-top:14px}
+.login-button{width:100%;margin-top:22px}.demo-hint{display:none}
 .form-error{min-height:18px;color:var(--danger);margin:8px 0 0;font-size:13px}
 .app-shell{min-height:100vh;display:grid;grid-template-columns:232px 1fr}
 .sidebar{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:10}
