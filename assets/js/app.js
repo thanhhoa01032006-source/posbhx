@@ -1273,21 +1273,22 @@ function renderEmployees(){
 }
 function setupEmployeePermissionGrid(){
   const functions=[
-    'Bán hàng','Sản phẩm','Danh mục','Khuyến mãi','Nhân viên',
-    'Khách hàng','Hóa đơn','Báo cáo','Tổng kết ca'
+    {id:1,name:'Bán hàng'},{id:2,name:'Sản phẩm'},{id:3,name:'Danh mục'},
+    {id:4,name:'Khuyến mãi'},{id:5,name:'Nhân viên'},
+    {id:6,name:'Hóa đơn'},{id:7,name:'Báo cáo'}
   ];
   const defaultPermissions={
-    'Nhân viên bán hàng':[true,false,false,false,false,false,true,true,true],
-    'Quản lý':[true,true,true,true,true,true,true,true,true]
+    'Nhân viên bán hàng':[true,false,false,false,false,true,true],
+    'Quản lý':[true,true,true,true,true,true,true]
   };
   let permissions;
   try{permissions=JSON.parse(localStorage.getItem('bhxPermissions'))||defaultPermissions}
   catch{permissions=defaultPermissions}
 
   const table=document.querySelector('#permissionTable tbody');
-  table.innerHTML=functions.map((name,index)=>`
+  table.innerHTML=functions.map((item,index)=>`
     <tr>
-      <td><strong>${name}</strong></td>
+      <td><strong>${item.name}</strong></td>
       ${['Nhân viên bán hàng','Quản lý'].map(role=>`
         <td><input type="checkbox" class="permission-check" data-role="${role}" data-index="${index}" ${permissions[role]?.[index]? 'checked':''}></td>
       `).join('')}
@@ -1301,7 +1302,7 @@ function setupEmployeePermissionGrid(){
       permissions[role][index]=input.checked;
       localStorage.setItem('bhxPermissions',JSON.stringify(permissions));
       const roleId=role==='Nhân viên bán hàng'?1:2;
-      const functionIds=permissions[role].map((enabled,i)=>enabled?i+1:0).filter(Boolean);
+      const functionIds=functions.filter((_,i)=>permissions[role][i]).map(item=>item.id);
       apiPost('permission_save',{role:roleId,functions:functionIds})
         .then(()=>toast('Đã lưu phân quyền cho nhóm '+role+'.'))
         .catch(error=>toast(error.message,true));
@@ -1594,7 +1595,7 @@ function renderPermissions(){
 
   const functions=[
     'Bán hàng','Sản phẩm','Danh mục','Khuyến mãi','Nhân viên',
-    'Hóa đơn','Báo cáo','Tổng kết ca'
+    'Hóa đơn','Báo cáo'
   ];
   const defaultPermissions={
     'Nhân viên bán hàng':[true,false,false,false,false,true,false,true],
