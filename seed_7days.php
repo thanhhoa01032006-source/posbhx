@@ -50,7 +50,9 @@ try{
     $promoProduct->execute(['Mua từ 500 nghìn']);
     $invoicePromotion=$promoProduct->fetchColumn();
     if(!$invoicePromotion){$promoInsert->execute(['Mua từ 500 nghìn',1,5,500000,'2026-12-01','2026-12-31']);$invoicePromotion=(int)$pdo->lastInsertId();}
-    $pdo->prepare('INSERT IGNORE INTO CHI_TIET_KM_DANH_MUC(FK_MaKM,FK_MaDanhMuc) VALUES(?,2)')->execute([$productPromotion]);
+    $pdo->prepare('INSERT IGNORE INTO CHI_TIET_KM_SAN_PHAM(FK_MaKM,FK_MaSP)
+                   SELECT ?,MaSP FROM SAN_PHAM WHERE Barcode=?')
+        ->execute([$productPromotion,'8935000002004']);
 
     $pdo->exec('UPDATE SAN_PHAM SET SoLuongTon=300,NgayCapNhatTon=NOW()');
     $products=$pdo->query('SELECT MaSP,GiaBan,FK_MaDanhMuc FROM SAN_PHAM WHERE FK_MaTrangThaiSP=1')->fetchAll();

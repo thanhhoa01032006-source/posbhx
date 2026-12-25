@@ -56,8 +56,9 @@ foreach($promotions as [$name,$type,$percent,$minimum,$from,$to]){
     }
     $promotionIds[]=(int)$id;
 }
-$pdo->prepare('INSERT IGNORE INTO CHI_TIET_KM_DANH_MUC(FK_MaKM,FK_MaDanhMuc) VALUES(?,2)')
-    ->execute([$promotionIds[0]]);
+$pdo->prepare('INSERT IGNORE INTO CHI_TIET_KM_SAN_PHAM(FK_MaKM,FK_MaSP)
+               SELECT ?,MaSP FROM SAN_PHAM WHERE Barcode=?')
+    ->execute([$promotionIds[0],'8935000001002']);
 
 $pdo->exec('UPDATE SAN_PHAM SET SoLuongTon=GREATEST(SoLuongTon,300),NgayCapNhatTon=NOW()');
 

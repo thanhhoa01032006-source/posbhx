@@ -304,18 +304,19 @@ if($action==='promotions'){
                        FROM KHUYEN_MAI km JOIN LOAI_KHUYEN_MAI lk ON lk.MaLoaiKM=km.FK_MaLoaiKM
                        ORDER BY km.MaKM');
     $items=$stmt->fetchAll();
-    $categoryStmt=$pdo->query('SELECT c.FK_MaKM,d.MaDanhMuc,d.TenDanhMuc
-                               FROM CHI_TIET_KM_DANH_MUC c
-                               JOIN DANH_MUC_SP d ON d.MaDanhMuc=c.FK_MaDanhMuc
-                               ORDER BY c.FK_MaKM,d.MaDanhMuc');
-    $categories=[];
-    foreach($categoryStmt->fetchAll() as $row){
-        $categories[(int)$row['FK_MaKM']][]=[
-            'MaDanhMuc'=>(int)$row['MaDanhMuc'],
-            'TenDanhMuc'=>$row['TenDanhMuc']
+    $productStmt=$pdo->query('SELECT c.FK_MaKM,p.MaSP,p.TenSP,p.Barcode
+                              FROM CHI_TIET_KM_SAN_PHAM c
+                              JOIN SAN_PHAM p ON p.MaSP=c.FK_MaSP
+                              ORDER BY c.FK_MaKM,p.MaSP');
+    $productsByPromotion=[];
+    foreach($productStmt->fetchAll() as $row){
+        $productsByPromotion[(int)$row['FK_MaKM']][]=[
+            'MaSP'=>(int)$row['MaSP'],
+            'TenSP'=>$row['TenSP'],
+            'Barcode'=>$row['Barcode']
         ];
     }
-    foreach($items as &$item)$item['DanhMuc']=$categories[(int)$item['MaKM']]??[];
+    foreach($items as &$item)$item['SanPham']=$productsByPromotion[(int)$item['MaKM']]??[];
     unset($item);
     json_response(['success'=>true,'items'=>$items]);
 }
@@ -329,24 +330,24 @@ if(in_array($action,['promotion_save','promotion_update'],true)){
     $minimum=(int)($input['minimum']??0);
     $from=(string)($input['from']??'');
     $to=(string)($input['to']??'');
-    $categoryIds=json_decode((string)($input['category_ids']??'[]'),true);
-    if(!is_array($categoryIds))json_response(['success'=>false,'message'=>'Danh mục áp dụng không hợp lệ.'],422);
-    $categoryIds=array_values(array_unique(array_map('intval',$categoryIds)));
+    $productIds=json_decode((string)($input['product_ids']??'[]'),true);
+    if(!is_array($productIds))json_response(['success'=>false,'message'=>'Sản phẩm áp dụng không hợp lệ.'],422);
+    $productIds=array_values(array_unique(array_map('intval',$productIds)));
     if($name===''||mb_strlen($name)>100)json_response(['success'=>false,'message'=>'Tên chương trình phải từ 1 đến 100 ký tự.'],422);
     if($percent<=0||$percent>100)json_response(['success'=>false,'message'=>'Phần trăm giảm phải lớn hơn 0 và không quá 100.'],422);
     if(!$from||!$to||$from>$to)json_response(['success'=>false,'message'=>'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.'],422);
     if(!in_array($type,[1,2],true))json_response(['success'=>false,'message'=>'Loại khuyến mãi không hợp lệ.'],422);
     if($type===1&&$minimum<=0)json_response(['success'=>false,'message'=>'Khuyến mãi theo hóa đơn phải có giá trị đơn tối thiểu.'],422);
     if($minimum<0)json_response(['success'=>false,'message'=>'Giá trị đơn tối thiểu không hợp lệ.'],422);
-    if($type===2&&!$categoryIds)json_response(['success'=>false,'message'=>'Vui lòng chọn ít nhất một danh mục áp dụng.'],422);
-    if(array_filter($categoryIds,function($categoryId){return $categoryId<=0;}))json_response(['success'=>false,'message'=>'Danh mục áp dụng không hợp lệ.'],422);
+    if($type===2&&!$productIds)json_response(['success'=>false,'message'=>'Vui lòng chọn ít nhất một sản phẩm áp dụng.'],422);
+    if(array_filter($productIds,function($productId){return $productId<=0;}))json_response(['success'=>false,'message'=>'Sản phẩm áp dụng không hợp lệ.'],422);
     $pdo->beginTransaction();
     try{
-        if($categoryIds){
-            $placeholders=implode(',',array_fill(0,count($categoryIds),'?'));
-            $stmt=$pdo->prepare("SELECT MaDanhMuc FROM DANH_MUC_SP WHERE MaDanhMuc IN ($placeholders)");
-            $stmt->execute($categoryIds);
-            if(count($stmt->fetchAll())!==count($categoryIds))throw new RuntimeException('Danh mục áp dụng không tồn tại.');
+        if($productIds){
+            $placeholders=implode(',',array_fill(0,count($productIds),'?'));
+            $stmt=$pdo->prepare("SELECT MaSP FROM SAN_PHAM WHERE MaSP IN ($placeholders)");
+            $stmt->execute($productIds);
+            if(count($stmt->fetchAll())!==count($productIds))throw new RuntimeException('Sản phẩm áp dụng không tồn tại.');
         }
         if($action==='promotion_save'){
             $stmt=$pdo->prepare('INSERT INTO KHUYEN_MAI(TenKM,FK_MaLoaiKM,PhanTramGiam,GiaTriDonToiThieu,NgayBD,NgayKT) VALUES(?,?,?,?,?,?)');
@@ -359,12 +360,12 @@ if(in_array($action,['promotion_save','promotion_update'],true)){
             if(!$stmt->fetch())throw new RuntimeException('Không tìm thấy khuyến mãi cần sửa.');
             $stmt=$pdo->prepare('UPDATE KHUYEN_MAI SET TenKM=?,FK_MaLoaiKM=?,PhanTramGiam=?,GiaTriDonToiThieu=?,NgayBD=?,NgayKT=? WHERE MaKM=?');
             $stmt->execute([$name,$type,$percent,$minimum?:null,$from,$to,$id]);
-            $stmt=$pdo->prepare('DELETE FROM CHI_TIET_KM_DANH_MUC WHERE FK_MaKM=?');
+            $stmt=$pdo->prepare('DELETE FROM CHI_TIET_KM_SAN_PHAM WHERE FK_MaKM=?');
             $stmt->execute([$id]);
         }
-        if($categoryIds){
-            $stmt=$pdo->prepare('INSERT INTO CHI_TIET_KM_DANH_MUC(FK_MaKM,FK_MaDanhMuc) VALUES(?,?)');
-            foreach($categoryIds as $categoryId)$stmt->execute([$id,$categoryId]);
+        if($productIds){
+            $stmt=$pdo->prepare('INSERT INTO CHI_TIET_KM_SAN_PHAM(FK_MaKM,FK_MaSP) VALUES(?,?)');
+            foreach($productIds as $productId)$stmt->execute([$id,$productId]);
         }
         $pdo->commit();
         json_response(['success'=>true,'id'=>$id]);
@@ -407,33 +408,36 @@ if($action==='checkout'){
     require_role(['Nhân viên bán hàng','Quản lý','Quản trị']);
     $payment=(int)($input['payment']??0);
     $customerId=(int)($input['customer_id']??0);
-    $promotionId=(int)($input['promotion_id']??0);
     $cartRaw=$input['cart']??[];
     $cartData=is_array($cartRaw)?$cartRaw:(is_string($cartRaw)?json_decode($cartRaw,true):[]);
     if(!$cartData)json_response(['success'=>false,'message'=>'Hóa đơn không thể thanh toán khi giỏ hàng trống.'],422);
     if(!in_array($payment,[1,2,3],true))json_response(['success'=>false,'message'=>'Vui lòng chọn phương thức thanh toán.'],422);
     $pdo->beginTransaction();
     try{
-        $subtotal=0;$details=[];$promotion=null;$promotionCategories=[];
-        if($promotionId>0){
-            $stmt=$pdo->prepare('SELECT MaKM,TenKM,FK_MaLoaiKM,PhanTramGiam,GiaTriDonToiThieu,NgayBD,NgayKT
-                                 FROM KHUYEN_MAI WHERE MaKM=? FOR UPDATE');
-            $stmt->execute([$promotionId]);
-            $promotion=$stmt->fetch();
-            if(!$promotion)throw new RuntimeException('Khuyến mãi không tồn tại.');
-            $today=date('Y-m-d');
-            if($today<$promotion['NgayBD']||$today>$promotion['NgayKT'])throw new RuntimeException('Khuyến mãi không nằm trong thời gian áp dụng.');
-            if((int)$promotion['FK_MaLoaiKM']===2){
-                $categoryStmt=$pdo->prepare('SELECT FK_MaDanhMuc FROM CHI_TIET_KM_DANH_MUC WHERE FK_MaKM=?');
-                $categoryStmt->execute([$promotionId]);
-                $promotionCategories=array_map('intval',$categoryStmt->fetchAll(PDO::FETCH_COLUMN));
-                if(!$promotionCategories)throw new RuntimeException('Khuyến mãi chưa được cấu hình danh mục sản phẩm áp dụng.');
+        $subtotal=0;$details=[];
+        $stmt=$pdo->query('SELECT MaKM,TenKM,FK_MaLoaiKM,PhanTramGiam,GiaTriDonToiThieu,NgayBD,NgayKT
+                           FROM KHUYEN_MAI
+                           WHERE CURDATE() BETWEEN NgayBD AND NgayKT
+                           ORDER BY PhanTramGiam DESC,MaKM ASC
+                           FOR UPDATE');
+        $activePromotions=$stmt->fetchAll();
+        $activeProductPromotionIds=array_map(
+            static fn($promotion)=>(int)$promotion['MaKM'],
+            array_filter($activePromotions,static fn($promotion)=>(int)$promotion['FK_MaLoaiKM']===2)
+        );
+        $promotionProducts=[];
+        if($activeProductPromotionIds){
+            $placeholders=implode(',',array_fill(0,count($activeProductPromotionIds),'?'));
+            $productStmt=$pdo->prepare("SELECT FK_MaKM,FK_MaSP FROM CHI_TIET_KM_SAN_PHAM WHERE FK_MaKM IN ($placeholders)");
+            $productStmt->execute($activeProductPromotionIds);
+            foreach($productStmt->fetchAll() as $row){
+                $promotionProducts[(int)$row['FK_MaKM']][]=(int)$row['FK_MaSP'];
             }
         }
         foreach($cartData as $line){
             $productId=(int)($line['id']??0);$qty=(int)($line['qty']??0);
             if($qty<=0)throw new RuntimeException('Số lượng mua không hợp lệ.');
-            $stmt=$pdo->prepare('SELECT MaSP,TenSP,GiaBan,SoLuongTon,HanSuDung,FK_MaTrangThaiSP,FK_MaDanhMuc
+            $stmt=$pdo->prepare('SELECT MaSP,TenSP,GiaBan,SoLuongTon,HanSuDung,FK_MaTrangThaiSP
                                  FROM SAN_PHAM WHERE MaSP=? FOR UPDATE');
             $stmt->execute([$productId]);$p=$stmt->fetch();
             if(!$p)throw new RuntimeException('Sản phẩm không tồn tại.');
@@ -442,37 +446,60 @@ if($action==='checkout'){
             if($qty>(int)$p['SoLuongTon'])throw new RuntimeException('Số lượng mua vượt tồn kho.');
             $lineTotal=(int)$p['GiaBan']*$qty;
             $details[]=[
-                'id'=>$productId,'category_id'=>(int)$p['FK_MaDanhMuc'],
+                'id'=>$productId,
                 'qty'=>$qty,'price'=>(int)$p['GiaBan'],'discount'=>0,
                 'line_total'=>$lineTotal,'promotion_id'=>null
             ];
         }
-        $grossSubtotal=array_sum(array_map(static fn($d)=>$d['line_total'],$details));
-        $invoiceDiscount=0;
-        if($promotion){
-            $minimum=(int)($promotion['GiaTriDonToiThieu']??0);
-            if($minimum>0&&$grossSubtotal<$minimum){
-                throw new RuntimeException('Đơn hàng chưa đạt giá trị tối thiểu '.number_format($minimum,0,',','.').' đ của khuyến mãi.');
-            }
-            if((int)$promotion['FK_MaLoaiKM']===1){
-                $invoiceDiscount=(int)floor($grossSubtotal*(float)$promotion['PhanTramGiam']/100);
-            }else{
-                $matched=false;
-                foreach($details as &$detail){
-                    if(in_array($detail['category_id'],$promotionCategories,true)){
-                        $matched=true;
-                        $detail['discount']=(int)floor($detail['line_total']*(float)$promotion['PhanTramGiam']/100);
-                        $detail['line_total']-=$detail['discount'];
-                        $detail['promotion_id']=$promotionId;
-                    }
+        $productPromotionValues=[];
+        foreach($activePromotions as $promotion){
+            if((int)$promotion['FK_MaLoaiKM']!==2)continue;
+            $promotionId=(int)$promotion['MaKM'];
+            $eligibleValue=0;
+            foreach($details as $detail){
+                if(in_array($detail['id'],$promotionProducts[$promotionId]??[],true)){
+                    $eligibleValue+=$detail['line_total'];
                 }
-                unset($detail);
-                if(!$matched)throw new RuntimeException('Giỏ hàng không có sản phẩm thuộc danh mục áp dụng khuyến mãi.');
+            }
+            $productPromotionValues[$promotionId]=$eligibleValue;
+        }
+        foreach($details as &$detail){
+            $bestProductPromotion=null;
+            foreach($activePromotions as $candidate){
+                $promotionId=(int)$candidate['MaKM'];
+                if((int)$candidate['FK_MaLoaiKM']!==2||
+                    !in_array($detail['id'],$promotionProducts[$promotionId]??[],true)||
+                    ($productPromotionValues[$promotionId]??0)<(int)($candidate['GiaTriDonToiThieu']??0)){
+                    continue;
+                }
+                if($bestProductPromotion===null||
+                    (float)$candidate['PhanTramGiam']>(float)$bestProductPromotion['PhanTramGiam']){
+                    $bestProductPromotion=$candidate;
+                }
+            }
+            if($bestProductPromotion!==null){
+                $detail['discount']=(int)floor($detail['line_total']*(float)$bestProductPromotion['PhanTramGiam']/100);
+                $detail['line_total']-=$detail['discount'];
+                $detail['promotion_id']=(int)$bestProductPromotion['MaKM'];
             }
         }
+        unset($detail);
         foreach($details as $detail)$subtotal+=$detail['line_total'];
+        $bestInvoicePromotion=null;
+        foreach($activePromotions as $candidate){
+            if((int)$candidate['FK_MaLoaiKM']!==1||
+                $subtotal<(int)($candidate['GiaTriDonToiThieu']??0)){
+                continue;
+            }
+            if($bestInvoicePromotion===null||
+                (float)$candidate['PhanTramGiam']>(float)$bestInvoicePromotion['PhanTramGiam']){
+                $bestInvoicePromotion=$candidate;
+            }
+        }
+        $invoiceDiscount=$bestInvoicePromotion===null
+            ?0:(int)floor($subtotal*(float)$bestInvoicePromotion['PhanTramGiam']/100);
         $total=$subtotal-$invoiceDiscount;
-        $invoicePromotionId=$promotion&&(int)$promotion['FK_MaLoaiKM']===1?$promotionId:null;
+        $invoicePromotionId=$bestInvoicePromotion===null?null:(int)$bestInvoicePromotion['MaKM'];
         $stmt=$pdo->prepare('INSERT INTO HOA_DON(NgayLap,FK_MaKH,FK_MaNV,FK_MaPhuongThuc,FK_MaTrangThaiHD,FK_MaKM,TongTienHang,TienGiamHoaDon,TongThanhToan) VALUES(NOW(),?,?,?,?,?,?,?,?)');
         $stmt->execute([$customerId>0?$customerId:null,$user['id'],$payment,1,$invoicePromotionId,$subtotal,$invoiceDiscount,$total]);
         $invoiceId=(int)$pdo->lastInsertId();
@@ -534,7 +561,13 @@ if($action==='report'){
                          WHERE hd.FK_MaTrangThaiHD=1 AND DATE(hd.NgayLap)>=? AND DATE(hd.NgayLap)<=?
                          GROUP BY pt.MaPhuongThuc,pt.TenPhuongThuc ORDER BY pt.MaPhuongThuc');
     $stmt->execute([$from,$to]);$payments=$stmt->fetchAll();
-    json_response(['success'=>true,'summary'=>$summary,'payments'=>$payments]);
+    $stmt=$pdo->prepare('SELECT DATE_FORMAT(hd.NgayLap,\'%Y-%m-%d\') AS date,COUNT(*) invoiceCount,
+                                COALESCE(SUM(hd.TongThanhToan),0) revenue
+                         FROM HOA_DON hd
+                         WHERE hd.FK_MaTrangThaiHD=1 AND DATE(hd.NgayLap)>=? AND DATE(hd.NgayLap)<=?
+                         GROUP BY DATE(hd.NgayLap) ORDER BY DATE(hd.NgayLap)');
+    $stmt->execute([$from,$to]);$daily=$stmt->fetchAll();
+    json_response(['success'=>true,'summary'=>$summary,'payments'=>$payments,'daily'=>$daily]);
 }
 
 if($action==='shift'){

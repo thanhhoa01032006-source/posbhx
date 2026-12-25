@@ -414,18 +414,20 @@ async function actionHandler(req,res){
        FROM KHUYEN_MAI km JOIN LOAI_KHUYEN_MAI lk ON lk.MaLoaiKM=km.FK_MaLoaiKM
        ORDER BY km.MaKM`
     );
-    const [categoryRows]=await pool.query(
-      `SELECT c.FK_MaKM,d.MaDanhMuc,d.TenDanhMuc
-       FROM CHI_TIET_KM_DANH_MUC c JOIN DANH_MUC_SP d ON d.MaDanhMuc=c.FK_MaDanhMuc
-       ORDER BY c.FK_MaKM,d.MaDanhMuc`
+    const [productRows]=await pool.query(
+      `SELECT c.FK_MaKM,p.MaSP,p.TenSP,p.Barcode
+       FROM CHI_TIET_KM_SAN_PHAM c JOIN SAN_PHAM p ON p.MaSP=c.FK_MaSP
+       ORDER BY c.FK_MaKM,p.MaSP`
     );
-    const categories=new Map();
-    for(const row of categoryRows){
+    const productsByPromotion=new Map();
+    for(const row of productRows){
       const promotionId=Number(row.FK_MaKM);
-      if(!categories.has(promotionId))categories.set(promotionId,[]);
-      categories.get(promotionId).push({MaDanhMuc:Number(row.MaDanhMuc),TenDanhMuc:row.TenDanhMuc});
+      if(!productsByPromotion.has(promotionId))productsByPromotion.set(promotionId,[]);
+      productsByPromotion.get(promotionId).push({
+        MaSP:Number(row.MaSP),TenSP:row.TenSP,Barcode:row.Barcode
+      });
     }
-    return res.json({success:true,items:items.map(item=>({...item,DanhMuc:categories.get(Number(item.MaKM))||[]}))});
+    return res.json({success:true,items:items.map(item=>({...item,SanPham:productsByPromotion.get(Number(item.MaKM))||[]}))});
   }
 
   if(action==='promotion_save'){
@@ -436,36 +438,36 @@ async function actionHandler(req,res){
     const minimum=integer(input.minimum);
     const from=text(input.from);
     const to=text(input.to);
-    let categoryIds=input.category_ids;
-    if(typeof categoryIds==='string'){
-      try{categoryIds=JSON.parse(categoryIds)}catch{throw new HttpError(422,'Danh mục áp dụng không hợp lệ.');}
+    let productIds=input.product_ids;
+    if(typeof productIds==='string'){
+      try{productIds=JSON.parse(productIds)}catch{throw new HttpError(422,'Sản phẩm áp dụng không hợp lệ.');}
     }
-    if(!Array.isArray(categoryIds))categoryIds=[];
-    categoryIds=[...new Set(categoryIds.map(integer))];
+    if(!Array.isArray(productIds))productIds=[];
+    productIds=[...new Set(productIds.map(integer))];
     if(!name)throw new HttpError(422,'Tên chương trình không được để trống.');
     if(!Number.isFinite(percent)||percent<=0||percent>100)throw new HttpError(422,'Phần trăm giảm phải lớn hơn 0 và không quá 100.');
     if(!validDate(from)||!validDate(to)||from>to)throw new HttpError(422,'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.');
     if(![1,2].includes(type))throw new HttpError(422,'Loại khuyến mãi không hợp lệ.');
     if(!Number.isSafeInteger(minimum)||minimum<0)throw new HttpError(422,'Giá trị đơn tối thiểu không hợp lệ.');
     if(type===1&&minimum<=0)throw new HttpError(422,'Khuyến mãi theo hóa đơn phải có giá trị đơn tối thiểu.');
-    if(type===2&&!categoryIds.length)throw new HttpError(422,'Vui lòng chọn ít nhất một danh mục áp dụng.');
-    if(categoryIds.some(id=>!Number.isSafeInteger(id)||id<=0))throw new HttpError(422,'Danh mục áp dụng không hợp lệ.');
+    if(type===2&&!productIds.length)throw new HttpError(422,'Vui lòng chọn ít nhất một sản phẩm áp dụng.');
+    if(productIds.some(id=>!Number.isSafeInteger(id)||id<=0))throw new HttpError(422,'Sản phẩm áp dụng không hợp lệ.');
     const saved=await transaction(async connection=>{
-      if(categoryIds.length){
+      if(productIds.length){
         const [matches]=await connection.query(
-          `SELECT MaDanhMuc FROM DANH_MUC_SP WHERE MaDanhMuc IN (${categoryIds.map(()=>'?').join(',')})`,
-          categoryIds
+          `SELECT MaSP FROM SAN_PHAM WHERE MaSP IN (${productIds.map(()=>'?').join(',')})`,
+          productIds
         );
-        if(matches.length!==categoryIds.length)throw new HttpError(422,'Danh mục áp dụng không tồn tại.');
+        if(matches.length!==productIds.length)throw new HttpError(422,'Sản phẩm áp dụng không tồn tại.');
       }
       const [result]=await connection.execute(
         'INSERT INTO KHUYEN_MAI(TenKM,FK_MaLoaiKM,PhanTramGiam,GiaTriDonToiThieu,NgayBD,NgayKT) VALUES(?,?,?,?,?,?)',
         [name,type,percent,minimum||null,from,to]
       );
-      if(categoryIds.length){
+      if(productIds.length){
         await connection.query(
-          'INSERT INTO CHI_TIET_KM_DANH_MUC(FK_MaKM,FK_MaDanhMuc) VALUES ?',
-          [categoryIds.map(categoryId=>[result.insertId,categoryId])]
+          'INSERT INTO CHI_TIET_KM_SAN_PHAM(FK_MaKM,FK_MaSP) VALUES ?',
+          [productIds.map(productId=>[result.insertId,productId])]
         );
       }
       return result.insertId;
@@ -482,12 +484,12 @@ async function actionHandler(req,res){
     const minimum=integer(input.minimum);
     const from=text(input.from);
     const to=text(input.to);
-    let categoryIds=input.category_ids;
-    if(typeof categoryIds==='string'){
-      try{categoryIds=JSON.parse(categoryIds)}catch{throw new HttpError(422,'Danh mục áp dụng không hợp lệ.');}
+    let productIds=input.product_ids;
+    if(typeof productIds==='string'){
+      try{productIds=JSON.parse(productIds)}catch{throw new HttpError(422,'Sản phẩm áp dụng không hợp lệ.');}
     }
-    if(!Array.isArray(categoryIds))categoryIds=[];
-    categoryIds=[...new Set(categoryIds.map(integer))];
+    if(!Array.isArray(productIds))productIds=[];
+    productIds=[...new Set(productIds.map(integer))];
     if(!Number.isSafeInteger(id)||id<=0)throw new HttpError(422,'Mã khuyến mãi không hợp lệ.');
     if(!name)throw new HttpError(422,'Tên chương trình không được để trống.');
     if(!Number.isFinite(percent)||percent<=0||percent>100)throw new HttpError(422,'Phần trăm giảm phải lớn hơn 0 và không quá 100.');
@@ -495,27 +497,27 @@ async function actionHandler(req,res){
     if(![1,2].includes(type))throw new HttpError(422,'Loại khuyến mãi không hợp lệ.');
     if(!Number.isSafeInteger(minimum)||minimum<0)throw new HttpError(422,'Giá trị đơn tối thiểu không hợp lệ.');
     if(type===1&&minimum<=0)throw new HttpError(422,'Khuyến mãi theo hóa đơn phải có giá trị đơn tối thiểu.');
-    if(type===2&&!categoryIds.length)throw new HttpError(422,'Vui lòng chọn ít nhất một danh mục áp dụng.');
-    if(categoryIds.some(categoryId=>!Number.isSafeInteger(categoryId)||categoryId<=0))throw new HttpError(422,'Danh mục áp dụng không hợp lệ.');
+    if(type===2&&!productIds.length)throw new HttpError(422,'Vui lòng chọn ít nhất một sản phẩm áp dụng.');
+    if(productIds.some(productId=>!Number.isSafeInteger(productId)||productId<=0))throw new HttpError(422,'Sản phẩm áp dụng không hợp lệ.');
     await transaction(async connection=>{
       const [promotions]=await connection.execute('SELECT MaKM FROM KHUYEN_MAI WHERE MaKM=? FOR UPDATE',[id]);
       if(!promotions.length)throw new HttpError(404,'Không tìm thấy khuyến mãi cần sửa.');
-      if(categoryIds.length){
+      if(productIds.length){
         const [matches]=await connection.query(
-          `SELECT MaDanhMuc FROM DANH_MUC_SP WHERE MaDanhMuc IN (${categoryIds.map(()=>'?').join(',')})`,
-          categoryIds
+          `SELECT MaSP FROM SAN_PHAM WHERE MaSP IN (${productIds.map(()=>'?').join(',')})`,
+          productIds
         );
-        if(matches.length!==categoryIds.length)throw new HttpError(422,'Danh mục áp dụng không tồn tại.');
+        if(matches.length!==productIds.length)throw new HttpError(422,'Sản phẩm áp dụng không tồn tại.');
       }
       await connection.execute(
         'UPDATE KHUYEN_MAI SET TenKM=?,FK_MaLoaiKM=?,PhanTramGiam=?,GiaTriDonToiThieu=?,NgayBD=?,NgayKT=? WHERE MaKM=?',
         [name,type,percent,minimum||null,from,to,id]
       );
-      await connection.execute('DELETE FROM CHI_TIET_KM_DANH_MUC WHERE FK_MaKM=?',[id]);
-      if(categoryIds.length){
+      await connection.execute('DELETE FROM CHI_TIET_KM_SAN_PHAM WHERE FK_MaKM=?',[id]);
+      if(productIds.length){
         await connection.query(
-          'INSERT INTO CHI_TIET_KM_DANH_MUC(FK_MaKM,FK_MaDanhMuc) VALUES ?',
-          [categoryIds.map(categoryId=>[id,categoryId])]
+          'INSERT INTO CHI_TIET_KM_SAN_PHAM(FK_MaKM,FK_MaSP) VALUES ?',
+          [productIds.map(productId=>[id,productId])]
         );
       }
     });
@@ -568,33 +570,37 @@ async function actionHandler(req,res){
     requireRole(user,['Nhân viên bán hàng','Quản lý','Quản trị']);
     const payment=integer(input.payment);
     const customerId=integer(input.customer_id);
-    const promotionId=integer(input.promotion_id);
     const cart=parseCart(input.cart);
     if(!cart.length)throw new HttpError(422,'Hóa đơn không thể thanh toán khi giỏ hàng trống.');
     if(![1,2,3].includes(payment))throw new HttpError(422,'Vui lòng chọn phương thức thanh toán.');
-    if(!Number.isSafeInteger(customerId)||customerId<0||!Number.isSafeInteger(promotionId)||promotionId<0)throw new HttpError(422,'Khách hàng hoặc khuyến mãi không hợp lệ.');
+    if(!Number.isSafeInteger(customerId)||customerId<0)throw new HttpError(422,'Khách hàng không hợp lệ.');
     const ids=cart.map(line=>integer(line.id));
     if(ids.some(id=>!Number.isSafeInteger(id)||id<=0)||new Set(ids).size!==ids.length)throw new HttpError(422,'Danh sách sản phẩm không hợp lệ.');
 
     try{
       const result=await transaction(async connection=>{
         const details=[];
-        let promotion=null;
-        let promotionCategories=[];
-        if(promotionId>0){
-          const [promotions]=await connection.execute(
-            `SELECT MaKM,TenKM,FK_MaLoaiKM,PhanTramGiam,GiaTriDonToiThieu,NgayBD,NgayKT
-             FROM KHUYEN_MAI WHERE MaKM=? FOR UPDATE`,
-            [promotionId]
+        const [activePromotions]=await connection.query(
+          `SELECT MaKM,TenKM,FK_MaLoaiKM,PhanTramGiam,GiaTriDonToiThieu
+           FROM KHUYEN_MAI
+           WHERE CURDATE() BETWEEN NgayBD AND NgayKT
+           ORDER BY PhanTramGiam DESC,MaKM ASC
+           FOR UPDATE`
+        );
+        const activeProductPromotionIds=activePromotions
+          .filter(promotion=>Number(promotion.FK_MaLoaiKM)===2)
+          .map(promotion=>Number(promotion.MaKM));
+        const promotionProducts=new Map();
+        if(activeProductPromotionIds.length){
+          const placeholders=activeProductPromotionIds.map(()=>'?').join(',');
+          const [productRows]=await connection.execute(
+            `SELECT FK_MaKM,FK_MaSP FROM CHI_TIET_KM_SAN_PHAM WHERE FK_MaKM IN (${placeholders})`,
+            activeProductPromotionIds
           );
-          promotion=promotions[0];
-          if(!promotion)throw new HttpError(422,'Khuyến mãi không tồn tại.');
-          const today=new Date().toISOString().slice(0,10);
-          if(today<promotion.NgayBD||today>promotion.NgayKT)throw new HttpError(422,'Khuyến mãi không nằm trong thời gian áp dụng.');
-          if(Number(promotion.FK_MaLoaiKM)===2){
-            const [categories]=await connection.execute('SELECT FK_MaDanhMuc FROM CHI_TIET_KM_DANH_MUC WHERE FK_MaKM=?',[promotionId]);
-            promotionCategories=categories.map(row=>Number(row.FK_MaDanhMuc));
-            if(!promotionCategories.length)throw new HttpError(422,'Khuyến mãi chưa được cấu hình danh mục sản phẩm áp dụng.');
+          for(const row of productRows){
+            const promotionId=Number(row.FK_MaKM);
+            if(!promotionProducts.has(promotionId))promotionProducts.set(promotionId,new Set());
+            promotionProducts.get(promotionId).add(Number(row.FK_MaSP));
           }
         }
 
@@ -602,7 +608,7 @@ async function actionHandler(req,res){
           const quantity=integer(cart[index].qty);
           if(!Number.isSafeInteger(quantity)||quantity<=0)throw new HttpError(422,'Số lượng mua không hợp lệ.');
           const [products]=await connection.execute(
-            `SELECT MaSP,TenSP,GiaBan,SoLuongTon,HanSuDung,FK_MaTrangThaiSP,FK_MaDanhMuc
+            `SELECT MaSP,TenSP,GiaBan,SoLuongTon,HanSuDung,FK_MaTrangThaiSP
              FROM SAN_PHAM WHERE MaSP=? FOR UPDATE`,
             [ids[index]]
           );
@@ -617,7 +623,6 @@ async function actionHandler(req,res){
           if(!Number.isSafeInteger(lineTotal))throw new HttpError(422,'Giá trị sản phẩm vượt giới hạn.');
           details.push({
             id:Number(product.MaSP),
-            category_id:Number(product.FK_MaDanhMuc),
             qty:quantity,
             price,
             discount:0,
@@ -628,36 +633,43 @@ async function actionHandler(req,res){
 
         const grossSubtotal=details.reduce((sum,detail)=>sum+detail.line_total,0);
         if(!Number.isSafeInteger(grossSubtotal))throw new HttpError(422,'Tổng tiền đơn hàng vượt giới hạn.');
-        let invoiceDiscount=0;
-        if(promotion){
-          const minimum=Number(promotion.GiaTriDonToiThieu||0);
-          if(minimum>0&&grossSubtotal<minimum){
-            throw new HttpError(422,`Đơn hàng chưa đạt giá trị tối thiểu ${minimum.toLocaleString('vi-VN')} đ của khuyến mãi.`);
-          }
-          if(Number(promotion.FK_MaLoaiKM)===1){
-            invoiceDiscount=Math.floor(grossSubtotal*Number(promotion.PhanTramGiam)/100);
-          }else{
-            let matched=false;
-            for(const detail of details){
-              if(promotionCategories.includes(detail.category_id)){
-                matched=true;
-                detail.discount=Math.floor(detail.line_total*Number(promotion.PhanTramGiam)/100);
-                detail.line_total-=detail.discount;
-                detail.promotion_id=promotionId;
-              }
-            }
-            if(!matched)throw new HttpError(422,'Giỏ hàng không có sản phẩm thuộc danh mục áp dụng khuyến mãi.');
+        const productPromotionValues=new Map();
+        for(const promotion of activePromotions){
+          if(Number(promotion.FK_MaLoaiKM)!==2)continue;
+          const promotionId=Number(promotion.MaKM);
+          const targets=promotionProducts.get(promotionId)||new Set();
+          const eligibleValue=details.reduce((sum,detail)=>
+            targets.has(detail.id)?sum+detail.line_total:sum,0);
+          productPromotionValues.set(promotionId,eligibleValue);
+        }
+        for(const detail of details){
+          const bestProductPromotion=activePromotions.find(promotion=>
+            Number(promotion.FK_MaLoaiKM)===2&&
+            promotionProducts.get(Number(promotion.MaKM))?.has(detail.id)&&
+            (productPromotionValues.get(Number(promotion.MaKM))||0)>=Number(promotion.GiaTriDonToiThieu||0)
+          );
+          if(bestProductPromotion){
+            detail.discount=Math.floor(detail.line_total*Number(bestProductPromotion.PhanTramGiam)/100);
+            detail.line_total-=detail.discount;
+            detail.promotion_id=Number(bestProductPromotion.MaKM);
           }
         }
 
         const subtotal=details.reduce((sum,detail)=>sum+detail.line_total,0);
+        const bestInvoicePromotion=activePromotions.find(promotion=>
+          Number(promotion.FK_MaLoaiKM)===1&&
+          subtotal>=Number(promotion.GiaTriDonToiThieu||0)
+        )||null;
+        const invoiceDiscount=bestInvoicePromotion
+          ?Math.floor(subtotal*Number(bestInvoicePromotion.PhanTramGiam)/100)
+          :0;
         const total=subtotal-invoiceDiscount;
         if(!Number.isSafeInteger(total)||total<0)throw new HttpError(422,'Tổng thanh toán không hợp lệ.');
         if(customerId>0){
           const [customers]=await connection.execute('SELECT MaKH FROM KHACH_HANG WHERE MaKH=? FOR UPDATE',[customerId]);
           if(!customers.length)throw new HttpError(422,'Không tìm thấy khách hàng.');
         }
-        const invoicePromotionId=promotion&&Number(promotion.FK_MaLoaiKM)===1?promotionId:null;
+        const invoicePromotionId=bestInvoicePromotion?Number(bestInvoicePromotion.MaKM):null;
         const [invoice]=await connection.execute(
           `INSERT INTO HOA_DON(NgayLap,FK_MaKH,FK_MaNV,FK_MaPhuongThuc,FK_MaTrangThaiHD,FK_MaKM,
            TongTienHang,TienGiamHoaDon,TongThanhToan) VALUES(NOW(),?,?,?,?,?,?,?,?)`,
@@ -739,7 +751,15 @@ async function actionHandler(req,res){
        GROUP BY pt.MaPhuongThuc,pt.TenPhuongThuc ORDER BY pt.MaPhuongThuc`,
       [from,to]
     );
-    return res.json({success:true,summary:summaryRows[0],payments});
+    const [daily]=await pool.execute(
+      `SELECT DATE_FORMAT(hd.NgayLap,'%Y-%m-%d') AS date,COUNT(*) AS invoiceCount,
+              COALESCE(SUM(hd.TongThanhToan),0) AS revenue
+       FROM HOA_DON hd
+       WHERE hd.FK_MaTrangThaiHD=1 AND DATE(hd.NgayLap)>=? AND DATE(hd.NgayLap)<=?
+       GROUP BY DATE(hd.NgayLap) ORDER BY DATE(hd.NgayLap)`,
+      [from,to]
+    );
+    return res.json({success:true,summary:summaryRows[0],payments,daily});
   }
 
   if(action==='shift'){

@@ -9,7 +9,7 @@ $user = $_SESSION['user'] ?? null;
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bách Hóa Xanh POS</title>
-  <link rel="stylesheet" href="assets/css/style.css?v=4">
+  <link rel="stylesheet" href="assets/css/style.css?v=7">
 </head>
 <body>
   <div id="loginPage" class="login-page">
@@ -71,6 +71,6 @@ $user = $_SESSION['user'] ?? null;
   </div>
   <div id="toastRoot" class="toast-root"></div>
   <script src="assets/js/api-config.js?v=1"></script>
-  <script src="assets/js/app.js?v=22"></script>
+  <script src="assets/js/app.js?v=27"></script>
 </body>
 </html>

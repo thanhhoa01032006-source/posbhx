@@ -8,7 +8,7 @@ const staticAuth=require('../assets/js/static-auth');
 
 const appSource=fs.readFileSync(path.join(__dirname,'../assets/js/app.js'),'utf8');
 
-function createStaticApp(storage){
+function createStaticApp(storage,staticData){
   const elements=new Map();
   function getElementById(id){
     if(!elements.has(id)){
@@ -29,16 +29,16 @@ function createStaticApp(storage){
     get(key){return this.values[key]??null}
   }
   const context={
-    window:{BHX_API_BASE_URL:'',BHXStaticAuth:localAuth},
+    window:{BHX_API_BASE_URL:'',BHXStaticAuth:localAuth,STATIC_DEMO_DATA:staticData},
     location:{protocol:'file:',hostname:''},
-    document:{addEventListener(){},getElementById,querySelector(){return getElementById('cartPanel')}},
+    document:{addEventListener(){},getElementById,querySelector(){return getElementById('cartPanel')},querySelectorAll(){return []}},
     localStorage:storage,
     sessionStorage:{getItem(){return null},setItem(){},removeItem(){}},
     FormData:TestFormData
   };
   vm.createContext(context);
   vm.runInContext(`${appSource}
-    globalThis.__testHooks={staticApiFallback,login,promotionEligibility,cartTotals,setPromotions(items){promotions=items}};
+    globalThis.__testHooks={staticApiFallback,login,cartTotals,normalizePromotion,drawCart,reportTable,getReportStatistics,setReportState(value){reportState=value},setPromotions(items){promotions=items},setCart(items){cart=items}};
     globalThis.renderNav=()=>{};
     globalThis.navigate=()=>{};
     globalThis.loadDatabaseData=()=>{};
@@ -76,51 +76,109 @@ test('a static employee account survives reload and can log in again',async()=>{
   assert.equal(JSON.parse(storage.getItem('bhxCurrentUser')).username,employee.username);
 });
 
-test('a product promotion saves its category and minimum and can be repaired',async()=>{
+test('static reports return daily revenue for the selected date range',async()=>{
+  const staticData={
+    days:['2026-12-13','2026-12-14','2026-12-15'],
+    reports:{
+      '2026-12-13':{summary:{invoiceCount:2,revenue:120000},payments:[{MaPhuongThuc:1,TenPhuongThuc:'Tiền mặt',invoiceCount:2,revenue:120000}]},
+      '2026-12-14':{summary:{invoiceCount:1,revenue:45000},payments:[{MaPhuongThuc:2,TenPhuongThuc:'Ví điện tử',invoiceCount:1,revenue:45000}]},
+      '2026-12-15':{summary:{invoiceCount:3,revenue:200000},payments:[{MaPhuongThuc:3,TenPhuongThuc:'Thẻ ngân hàng',invoiceCount:3,revenue:200000}]}
+    }
+  };
+  const app=createStaticApp(createStorage(),staticData);
+  const result=await app.hooks.staticApiFallback('report',{from:'2026-12-13',to:'2026-12-14'});
+
+  assert.equal(result.summary.invoiceCount,3);
+  assert.equal(result.summary.revenue,165000);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.daily)),[
+    {date:'2026-12-13',invoiceCount:2,revenue:120000},
+    {date:'2026-12-14',invoiceCount:1,revenue:45000}
+  ]);
+  app.hooks.setReportState({summary:result.summary,payments:result.payments,daily:result.daily});
+  const statistics=app.hooks.getReportStatistics();
+  assert.equal(statistics.averageInvoice,55000);
+  assert.equal(statistics.bestDay.date,'2026-12-13');
+  const html=app.hooks.reportTable(result.summary,result.payments,result.daily);
+  assert.match(html,/Biểu đồ doanh thu theo ngày/);
+  assert.match(html,/report-day-bar/);
+  assert.match(html,/report-payment-bar wallet/);
+});
+
+test('checkout auto-applies the best eligible product and invoice promotions',async()=>{
   const storage=createStorage();
-  const today=new Date();
-  const from=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
-  const toDate=new Date(today.getFullYear(),today.getMonth()+1,0);
-  const to=[toDate.getFullYear(),String(toDate.getMonth()+1).padStart(2,'0'),String(toDate.getDate()).padStart(2,'0')].join('-');
-  const fromDisplay=from.split('-').reverse().join('/');
-  const toDisplay=to.split('-').reverse().join('/');
-  storage.setItem('bhxStaticPromotions',JSON.stringify([
-    ['KM003','Giảm giá mì tôm hảo hảo','Giảm theo sản phẩm','10%',fromDisplay,toDisplay,'Đang hiệu lực',0,3,[],[],from,to]
-  ]));
   const app=createStaticApp(storage);
-  app.hooks.setPromotions(JSON.parse(storage.getItem('bhxStaticPromotions')));
-  const updated=await app.hooks.staticApiFallback('promotion_update',{
-    id:3,
-    name:'Giảm giá mì tôm hảo hảo',
-    type:2,
-    percent:10,
-    minimum:200000,
-    from,
-    to,
-    category_ids:[5]
-  });
-  assert.equal(updated.success,true);
-
-  const stored=JSON.parse(storage.getItem('bhxStaticPromotions'));
-  const promotion=stored.find(item=>Number(item[8])===3);
-  assert.equal(promotion[7],200000);
-  assert.deepEqual(promotion[9],[5]);
-  assert.deepEqual(promotion[10],['Mì & ăn liền']);
-
-  const eligible=app.hooks.promotionEligibility({
-    id:3,type:'Giảm theo sản phẩm',minimum:200000,percent:10,
-    categoryIds:[5],categoryNames:['Mì & ăn liền'],from,to
-  },[{id:5,categoryId:5,category:'Mì & ăn liền',price:4500,qty:51}]);
-  assert.equal(eligible.eligible,true);
+  const date=new Date();
+  const today=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  const yesterdayDate=new Date(date.getFullYear(),date.getMonth(),date.getDate()-1);
+  const yesterday=[yesterdayDate.getFullYear(),String(yesterdayDate.getMonth()+1).padStart(2,'0'),String(yesterdayDate.getDate()).padStart(2,'0')].join('-');
+  const normalize=app.hooks.normalizePromotion;
+  const offers=[
+    {MaKM:1,TenKM:'Mì giảm 10%',TenLoaiKM:'Giảm theo sản phẩm',PhanTramGiam:10,NgayBD:today,NgayKT:today,SanPham:[{MaSP:5,TenSP:'Mì Hảo Hảo'}]},
+    {MaKM:2,TenKM:'Mì giảm 15%',TenLoaiKM:'Giảm theo sản phẩm',PhanTramGiam:15,GiaTriDonToiThieu:240551,NgayBD:today,NgayKT:today,SanPham:[{MaSP:5,TenSP:'Mì Hảo Hảo'},{MaSP:31,TenSP:'Mì Omachi'}]},
+    {MaKM:3,TenKM:'Mì giảm 90% đã hết hạn',TenLoaiKM:'Giảm theo sản phẩm',PhanTramGiam:90,NgayBD:yesterday,NgayKT:yesterday,SanPham:[{MaSP:5,TenSP:'Mì Hảo Hảo'}]},
+    {MaKM:4,TenKM:'Đơn giảm 5%',TenLoaiKM:'Giảm theo hóa đơn',PhanTramGiam:5,GiaTriDonToiThieu:100000,NgayBD:today,NgayKT:today,SanPham:[]},
+    {MaKM:5,TenKM:'Đơn giảm 10%',TenLoaiKM:'Giảm theo hóa đơn',PhanTramGiam:10,GiaTriDonToiThieu:205000,NgayBD:today,NgayKT:today,SanPham:[]}
+  ].map(normalize);
+  const cart=[
+    {id:5,name:'Mì Hảo Hảo tôm chua cay',categoryId:5,category:'Mì & ăn liền',price:4501,qty:51},
+    {id:31,name:'Mì Omachi',categoryId:5,category:'Mì & ăn liền',price:11000,qty:1},
+    {id:32,name:'Mì 3 Miền',categoryId:5,category:'Mì & ăn liền',price:1000,qty:1},
+    {id:6,name:'Dầu ăn Neptune',categoryId:6,category:'Dầu ăn & gia vị',price:10000,qty:1}
+  ];
   const totals=app.hooks.cartTotals(
-    [{id:5,categoryId:5,category:'Mì & ăn liền',price:4500,qty:51}],
-    {id:3,type:'Giảm theo sản phẩm',minimum:200000,percent:10,categoryIds:[5],categoryNames:['Mì & ăn liền'],from,to}
+    cart,offers,today
   );
-  assert.equal(totals.productDiscount,22950);
-  assert.equal(totals.total,206550);
-  const belowMinimum=app.hooks.promotionEligibility({
-    id:3,type:'Giảm theo sản phẩm',minimum:200000,percent:10,
-    categoryIds:[5],categoryNames:['Mì & ăn liền'],from,to
-  },[{id:5,categoryId:5,category:'Mì & ăn liền',price:4500,qty:44}]);
-  assert.equal(belowMinimum.eligible,false);
+  assert.equal(totals.subtotal,251551);
+  assert.equal(totals.linePromotions[0].id,2);
+  assert.equal(totals.lineDiscounts[0],34432);
+  assert.equal(totals.linePromotions[1].id,2);
+  assert.equal(totals.lineDiscounts[1],1650);
+  assert.equal(totals.linePromotions[2],null);
+  assert.equal(totals.lineDiscounts[2],0);
+  assert.equal(totals.productDiscount,36082);
+  assert.equal(totals.discountedSubtotal,215469);
+  assert.equal(totals.invoicePromotion.id,5);
+  assert.equal(totals.invoiceDiscount,21546);
+  assert.equal(totals.total,193923);
+
+  const belowThreshold=app.hooks.cartTotals(
+    [{id:5,categoryId:5,category:'Mì & ăn liền',price:4501,qty:50}],
+    offers,today
+  );
+  assert.equal(belowThreshold.linePromotions[0].id,1);
+  assert.equal(belowThreshold.lineDiscounts[0],22505);
+  assert.equal(belowThreshold.invoicePromotion.id,4);
+  assert.equal(belowThreshold.invoiceDiscount,10127);
+
+  const beforeStart=app.hooks.cartTotals(cart,offers,'2026-01-01');
+  assert.equal(beforeStart.productDiscount,0);
+  assert.equal(beforeStart.invoiceDiscount,0);
+
+  app.hooks.setPromotions(offers.map(promo=>[
+    promo.code,promo.name,promo.type,`${promo.percent}%`,'','','',
+    promo.minimum,promo.id,promo.productIds,promo.productNames,promo.from,promo.to
+  ]));
+  app.hooks.setCart([cart[0]]);
+  app.hooks.drawCart();
+  const cartItemsHtml=app.elements.get('cartItems').innerHTML;
+  const cartSummaryHtml=app.elements.get('cartSummary').innerHTML;
+  assert.doesNotMatch(cartItemsHtml,/KM Mì giảm|cart-promotion-/);
+  assert.match(cartSummaryHtml,/KM Mì giảm 10%/);
+  assert.match(cartSummaryHtml,/Mì Hảo Hảo/);
+});
+
+test('static product promotions accept and retain a zero minimum threshold',async()=>{
+  const app=createStaticApp(createStorage());
+  const today=new Date().toISOString().slice(0,10);
+  const result=await app.hooks.staticApiFallback('promotion_save',{
+    name:'Không yêu cầu ngưỡng',
+    type:2,
+    percent:8,
+    minimum:0,
+    from:today,
+    to:today,
+    product_ids:[5]
+  });
+  const saved=(await app.hooks.staticApiFallback('promotions')).items.find(promo=>promo.MaKM===result.id);
+  assert.equal(saved.GiaTriDonToiThieu,0);
 });
