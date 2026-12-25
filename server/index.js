@@ -298,30 +298,41 @@ async function actionHandler(req,res){
   }
 
   if(action==='permissions'){
-    requireRole(user,['Quản trị']);
-    const [items]=await pool.query(
+    requireRole(user,['Nhân viên bán hàng','Quản lý','Quản trị']);
+    const roleIds=user.role==='Nhân viên bán hàng'?[1]:[1,2];
+    const placeholders=roleIds.map(()=>'?').join(',');
+    const [items]=await pool.execute(
       `SELECT nhom.MaNhom,nhom.TenNhom,chuc.MaChucNang,chuc.TenChucNang
        FROM NHOM_NGUOI_DUNG nhom
        LEFT JOIN CHI_TIET_NHOM_CHUC_NANG ct ON ct.FK_MaNhom=nhom.MaNhom
        LEFT JOIN CHUC_NANG chuc ON chuc.MaChucNang=ct.FK_MaChucNang
-       ORDER BY nhom.MaNhom,chuc.MaChucNang`
+       WHERE nhom.MaNhom IN (${placeholders})
+       ORDER BY nhom.MaNhom,chuc.MaChucNang`,
+      roleIds
     );
     return res.json({success:true,items});
   }
 
   if(action==='permission_save'){
-    requireRole(user,['Quản trị']);
+    requireRole(user,['Quản lý','Quản trị']);
     const role=integer(input.role);
     let functions=input.functions??[];
     if(typeof functions==='string')functions=functions.split(',');
-    if(!Array.isArray(functions))functions=[];
-    if(![1,2,3].includes(role))throw new HttpError(422,'Nhóm quyền không hợp lệ.');
+    if(!Array.isArray(functions))throw new HttpError(422,'Danh sách chức năng không hợp lệ.');
+    if(![1,2].includes(role))throw new HttpError(422,'Nhóm quyền không hợp lệ.');
+    const functionIds=functions.map(integer);
+    const validFunctionIds=new Set([1,2,3,4,5,6,7,9]);
+    if(functionIds.some(id=>!Number.isSafeInteger(id)||!validFunctionIds.has(id))){
+      throw new HttpError(422,'Danh sách chức năng không hợp lệ.');
+    }
+    if(role===2&&!functionIds.includes(5)){
+      throw new HttpError(422,'Nhóm Quản lý cần giữ quyền truy cập Nhân viên để quản lý phân quyền.');
+    }
     try{
       await transaction(async connection=>{
         await connection.execute('DELETE FROM CHI_TIET_NHOM_CHUC_NANG WHERE FK_MaNhom=?',[role]);
-        for(const rawId of functions){
-          const functionId=integer(rawId);
-          if(functionId>0)await connection.execute(
+        for(const functionId of new Set(functionIds)){
+          await connection.execute(
             'INSERT IGNORE INTO CHI_TIET_NHOM_CHUC_NANG(FK_MaNhom,FK_MaChucNang) VALUES(?,?)',
             [role,functionId]
           );

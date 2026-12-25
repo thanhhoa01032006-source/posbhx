@@ -204,30 +204,44 @@ if($action==='receipt'){
 }
 
 if($action==='permissions'){
-    require_role(['Quản trị']);
-    $stmt=$pdo->query('SELECT nhom.MaNhom,nhom.TenNhom,chuc.MaChucNang,chuc.TenChucNang
-                       FROM NHOM_NGUOI_DUNG nhom
-                       LEFT JOIN CHI_TIET_NHOM_CHUC_NANG ct ON ct.FK_MaNhom=nhom.MaNhom
-                       LEFT JOIN CHUC_NANG chuc ON chuc.MaChucNang=ct.FK_MaChucNang
-                       ORDER BY nhom.MaNhom,chuc.MaChucNang');
+    $user=require_role(['Nhân viên bán hàng','Quản lý','Quản trị']);
+    $roleIds=$user['role']==='Nhân viên bán hàng'?[1]:[1,2];
+    $placeholders=implode(',',array_fill(0,count($roleIds),'?'));
+    $stmt=$pdo->prepare('SELECT nhom.MaNhom,nhom.TenNhom,chuc.MaChucNang,chuc.TenChucNang
+                         FROM NHOM_NGUOI_DUNG nhom
+                         LEFT JOIN CHI_TIET_NHOM_CHUC_NANG ct ON ct.FK_MaNhom=nhom.MaNhom
+                         LEFT JOIN CHUC_NANG chuc ON chuc.MaChucNang=ct.FK_MaChucNang
+                         WHERE nhom.MaNhom IN ('.$placeholders.')
+                         ORDER BY nhom.MaNhom,chuc.MaChucNang');
+    $stmt->execute($roleIds);
     json_response(['success'=>true,'items'=>$stmt->fetchAll()]);
 }
 
 if($action==='permission_save'){
-    require_role(['Quản trị']);
+    require_role(['Quản lý','Quản trị']);
     $role=(int)($input['role']??0);
     $functionsRaw=$input['functions']??[];
     $functions=is_array($functionsRaw)?$functionsRaw:(is_string($functionsRaw)?explode(',',$functionsRaw):[]);
-    if(!in_array($role,[1,2,3],true))json_response(['success'=>false,'message'=>'Nhóm quyền không hợp lệ.'],422);
+    if(!in_array($role,[1,2],true))json_response(['success'=>false,'message'=>'Nhóm quyền không hợp lệ.'],422);
+    $validFunctionIds=[1,2,3,4,5,6,7,9];
+    $functionIds=[];
+    foreach($functions as $functionId){
+        $validatedId=filter_var($functionId,FILTER_VALIDATE_INT);
+        if($validatedId===false||!in_array($validatedId,$validFunctionIds,true)){
+            json_response(['success'=>false,'message'=>'Danh sách chức năng không hợp lệ.'],422);
+        }
+        $functionIds[]=$validatedId;
+    }
+    $functionIds=array_values(array_unique($functionIds));
+    if($role===2&&!in_array(5,$functionIds,true)){
+        json_response(['success'=>false,'message'=>'Nhóm Quản lý cần giữ quyền truy cập Nhân viên để quản lý phân quyền.'],422);
+    }
     $pdo->beginTransaction();
     try{
         $stmt=$pdo->prepare('DELETE FROM CHI_TIET_NHOM_CHUC_NANG WHERE FK_MaNhom=?');
         $stmt->execute([$role]);
         $stmt=$pdo->prepare('INSERT IGNORE INTO CHI_TIET_NHOM_CHUC_NANG(FK_MaNhom,FK_MaChucNang) VALUES(?,?)');
-        foreach($functions as $functionId){
-            $functionId=(int)$functionId;
-            if($functionId>0)$stmt->execute([$role,$functionId]);
-        }
+        foreach($functionIds as $functionId)$stmt->execute([$role,$functionId]);
         $pdo->commit();
         json_response(['success'=>true]);
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();json_response(['success'=>false,'message'=>'Không thể lưu phân quyền.'],500);}

@@ -26,3 +26,5 @@ Trong phpMyAdmin, mở tab **Import**, chọn `database_test.sql` rồi nhấn *
 `database.sql` vẫn là schema khởi tạo database mới cho ứng dụng. Không dùng nó để ghi đè database đang chạy. Khi nâng cấp database cũ để dùng khuyến mãi theo từng sản phẩm, sao lưu database rồi chạy `migrate_product_promotions.sql`; các liên kết khuyến mãi-danh mục cũ được giữ lại nhưng ứng dụng không còn sử dụng. Mở sửa từng khuyến mãi sản phẩm trong giao diện và chọn lại sản phẩm cụ thể.
 
 Khuyến mãi theo sản phẩm có thể đặt giá trị tối thiểu bằng 0 trở lên. Ngưỡng được tính trên tổng tiền hàng trước khi giảm của các sản phẩm được chọn cho chương trình; khi đạt ngưỡng, khuyến mãi tự áp dụng cho các sản phẩm đó.
+
+Để lưới phân quyền điều khiển thanh điều hướng và thêm quyền Khách hàng cho các nhóm trong database hiện có, sao lưu database rồi chạy `migrate_role_navigation_permissions.sql`.

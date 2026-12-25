@@ -186,11 +186,11 @@ INSERT INTO NHOM_NGUOI_DUNG VALUES
 (1,'Nhân viên bán hàng'),(2,'Quản lý'),(3,'Quản trị');
 INSERT INTO CHUC_NANG VALUES
 (1,'Bán hàng'),(2,'Sản phẩm'),(3,'Danh mục'),(4,'Khuyến mãi'),
-(5,'Nhân viên'),(6,'Hóa đơn'),(7,'Báo cáo & Tổng kết ca'),(8,'Phân quyền');
+(5,'Nhân viên'),(6,'Hóa đơn'),(7,'Báo cáo & Tổng kết ca'),(8,'Phân quyền'),(9,'Khách hàng');
 INSERT INTO CHI_TIET_NHOM_CHUC_NANG (FK_MaNhom,FK_MaChucNang)
-SELECT 1,MaChucNang FROM CHUC_NANG WHERE MaChucNang IN (1,6);
+SELECT 1,MaChucNang FROM CHUC_NANG WHERE MaChucNang IN (1,2,6,9);
 INSERT INTO CHI_TIET_NHOM_CHUC_NANG (FK_MaNhom,FK_MaChucNang)
-SELECT 2,MaChucNang FROM CHUC_NANG WHERE MaChucNang IN (1,2,3,4,5,6,7);
+SELECT 2,MaChucNang FROM CHUC_NANG WHERE MaChucNang IN (1,2,3,4,5,6,7,9);
 INSERT INTO CHI_TIET_NHOM_CHUC_NANG (FK_MaNhom,FK_MaChucNang)
 SELECT 3,MaChucNang FROM CHUC_NANG;
 INSERT INTO TRANG_THAI_SP VALUES (1,'Đang bán'),(2,'Ngừng bán');

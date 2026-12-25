@@ -38,7 +38,7 @@ function createStaticApp(storage,staticData){
   };
   vm.createContext(context);
   vm.runInContext(`${appSource}
-    globalThis.__testHooks={staticApiFallback,login,cartTotals,normalizePromotion,drawCart,reportTable,getReportStatistics,setReportState(value){reportState=value},setPromotions(items){promotions=items},setCart(items){cart=items}};
+    globalThis.__testHooks={staticApiFallback,login,cartTotals,normalizePromotion,drawCart,reportTable,getReportStatistics,loadRolePermissions,getVisibleNavItems,setReportState(value){reportState=value},setPromotions(items){promotions=items},setCart(items){cart=items}};
     globalThis.renderNav=()=>{};
     globalThis.navigate=()=>{};
     globalThis.loadDatabaseData=()=>{};
@@ -105,6 +105,25 @@ test('editing an employee updates the username and password used for login',asyn
 
   await third.hooks.login({preventDefault(){},target:{values:{username:'newstaff',password:'Changed@456'}}});
   assert.equal(JSON.parse(storage.getItem('bhxCurrentUser')).username,'newstaff');
+});
+
+test('saved role permissions control sales and manager navigation',async()=>{
+  const storage=createStorage();
+  const app=createStaticApp(storage);
+  await app.hooks.loadRolePermissions();
+  const visibleKeys=user=>JSON.parse(JSON.stringify(app.hooks.getVisibleNavItems(user).map(([key])=>key)));
+  assert.deepEqual(visibleKeys({role:'Nhân viên bán hàng'}),['pos','products','customers','invoices']);
+  assert.deepEqual(visibleKeys({role:'Quản lý'}),[
+    'pos','products','categories','promotions','employees','customers','invoices','reports'
+  ]);
+
+  await app.hooks.staticApiFallback('permission_save',{role:1,functions:[1,6]});
+  await app.hooks.loadRolePermissions();
+  assert.deepEqual(visibleKeys({role:'Nhân viên bán hàng'}),['pos','invoices']);
+  await assert.rejects(
+    app.hooks.staticApiFallback('permission_save',{role:2,functions:[1,2,3,4,6,7,9]}),
+    /cần giữ quyền truy cập Nhân viên/
+  );
 });
 
 test('static reports return daily revenue for the selected date range',async()=>{

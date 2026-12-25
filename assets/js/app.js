@@ -15,6 +15,20 @@ const navItems = [
   ['promotions','Khuyến mãi','promo'],['employees','Nhân viên','employees'],['customers','Khách hàng','customers'],['invoices','Hóa đơn','invoices'],
   ['reports','Báo cáo','report']
 ];
+const permissionFeatures=[
+  {id:1,key:'pos',name:'Bán hàng'},{id:2,key:'products',name:'Sản phẩm'},
+  {id:3,key:'categories',name:'Danh mục'},{id:4,key:'promotions',name:'Khuyến mãi'},
+  {id:5,key:'employees',name:'Nhân viên'},{id:9,key:'customers',name:'Khách hàng'},
+  {id:6,key:'invoices',name:'Hóa đơn'},{id:7,key:'reports',name:'Báo cáo'}
+];
+const defaultRolePermissions={
+  1:[1,2,6,9],
+  2:[1,2,3,4,5,6,7,9]
+};
+let rolePermissions={
+  1:[...defaultRolePermissions[1]],
+  2:[...defaultRolePermissions[2]]
+};
 let products = [{"id":1,"barcode":"8935000001001","name":"Gạo ST25 5kg","category":"Gạo & thực phẩm khô","price":145000,"stock":32,"min":10,"unit":"túi","status":"Đang bán","image":"assets/images/default.svg"},{"id":2,"barcode":"8935000001002","name":"Nước suối Aquafina 1.5L","category":"Nước giải khát","price":12000,"stock":18,"min":20,"unit":"chai","status":"Đang bán","image":"assets/images/default.svg"},{"id":3,"barcode":"8935000001003","name":"Trứng gà hộp 10 quả","category":"Trứng & thịt","price":38000,"stock":45,"min":15,"unit":"hộp","status":"Đang bán","image":"assets/images/default.svg"},{"id":4,"barcode":"8935000001004","name":"Sữa tươi Vinamilk 1L","category":"Sữa & sữa chua","price":35000,"stock":8,"min":12,"unit":"hộp","status":"Đang bán","image":"assets/images/default.svg"},{"id":5,"barcode":"8935000001005","name":"Mì Hảo Hảo tôm chua cay","category":"Mì & ăn liền","price":4500,"stock":120,"min":30,"unit":"gói","status":"Đang bán","image":"assets/images/default.svg"},{"id":6,"barcode":"8935000001006","name":"Dầu ăn Neptune 1L","category":"Dầu ăn & gia vị","price":62000,"stock":14,"min":8,"unit":"chai","status":"Đang bán","image":"assets/images/default.svg"},{"id":7,"barcode":"8935000001007","name":"Coca-Cola lon 330ml","category":"Nước giải khát","price":10000,"stock":0,"min":20,"unit":"lon","status":"Đang bán","image":"assets/images/default.svg"},{"id":8,"barcode":"8935000001008","name":"Bánh mì gối 350g","category":"Bánh & bơ sữa","price":28000,"stock":22,"min":10,"unit":"gói","status":"Đang bán","image":"assets/images/default.svg"},{"id":9,"barcode":"8935000001009","name":"Rau cải xanh 500g","category":"Rau củ quả","price":18000,"stock":5,"min":8,"unit":"gói","status":"Đang bán","image":"assets/images/default.svg"},{"id":10,"barcode":"8935000002001","name":"4 túi gạo thơm đặc sản Neptune ST25 5kg","category":"Gạo & thực phẩm khô","price":636000,"stock":28,"min":10,"unit":"túi","status":"Đang bán","image":"assets/images/8935000002001.webp"},{"id":11,"barcode":"8935000002002","name":"Gạo dẻo thơm Gạo Ơi túi 2kg","category":"Gạo & thực phẩm khô","price":39000,"stock":24,"min":10,"unit":"túi","status":"Đang bán","image":"assets/images/8935000002002.webp"},{"id":12,"barcode":"8935000002003","name":"5 túi gạo dẻo thơm Bách hoá XANH 5kg","category":"Gạo & thực phẩm khô","price":495000,"stock":20,"min":10,"unit":"túi","status":"Đang bán","image":"assets/images/8935000002003.webp"},{"id":13,"barcode":"8935000002004","name":"Nước suối Aquafina 500ml","category":"Nước giải khát","price":5000,"stock":80,"min":20,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002004.jpg"},{"id":14,"barcode":"8935000002005","name":"Nước suối Lavie 500ml","category":"Nước giải khát","price":5000,"stock":75,"min":20,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002005.webp"},{"id":15,"barcode":"8935000002006","name":"Nước suối Satori 500ml","category":"Nước giải khát","price":5000,"stock":70,"min":20,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002006.jpg"},{"id":16,"barcode":"8935000002007","name":"Coca-Cola chai 1.5L","category":"Nước giải khát","price":18000,"stock":50,"min":15,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002007.webp"},{"id":17,"barcode":"8935000002008","name":"Pepsi lon 330ml","category":"Nước giải khát","price":10000,"stock":60,"min":15,"unit":"lon","status":"Đang bán","image":"assets/images/8935000002008.webp"},{"id":18,"barcode":"8935000002009","name":"Sprite lon 330ml","category":"Nước giải khát","price":10000,"stock":55,"min":15,"unit":"lon","status":"Đang bán","image":"assets/images/8935000002009.webp"},{"id":19,"barcode":"8935000002010","name":"Trà xanh C2 hương chanh 455ml","category":"Nước giải khát","price":11000,"stock":65,"min":15,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002010.webp"},{"id":20,"barcode":"8935000002011","name":"Nước bù khoáng Number 1","category":"Nước giải khát","price":8000,"stock":55,"min":15,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002011.jpg"},{"id":21,"barcode":"8935000002012","name":"Lốc 6 chai nước tăng lực Sting hương dâu 500ml","category":"Nước giải khát","price":12000,"stock":50,"min":15,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002012.webp"},{"id":22,"barcode":"8935000002013","name":"Red Bull lon","category":"Nước giải khát","price":12000,"stock":45,"min":15,"unit":"lon","status":"Đang bán","image":"assets/images/8935000002013.webp"},{"id":23,"barcode":"8935000002014","name":"Trà chanh Tea Plus Yuzu chai 1 lít","category":"Nước giải khát","price":16000,"stock":50,"min":15,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002014.webp"},{"id":24,"barcode":"8935000002015","name":"Lốc 4 hộp sữa lúa mạch có đường Milo 110ml","category":"Sữa & sữa chua","price":21000,"stock":40,"min":12,"unit":"hộp","status":"Đang bán","image":"assets/images/8935000002015.webp"},{"id":25,"barcode":"8935000002016","name":"Sữa tươi tiệt trùng có đường TH true MILK bịch 220ml","category":"Sữa & sữa chua","price":9700,"stock":50,"min":12,"unit":"hộp","status":"Đang bán","image":"assets/images/8935000002016.webp"},{"id":26,"barcode":"8935000002017","name":"Sữa dinh dưỡng có đường Vinamilk bịch 220ml","category":"Sữa & sữa chua","price":8400,"stock":48,"min":12,"unit":"hộp","status":"Đang bán","image":"assets/images/8935000002017.webp"},{"id":27,"barcode":"8935000002018","name":"Sữa đặc có đường Ông Thọ Đỏ tuýp 165g","category":"Sữa & sữa chua","price":20000,"stock":30,"min":10,"unit":"lon","status":"Đang bán","image":"assets/images/8935000002018.webp"},{"id":28,"barcode":"8935000002019","name":"Lốc 4 hộp sữa chua ăn ít đường Nutimilk 100g","category":"Sữa & sữa chua","price":27500,"stock":45,"min":12,"unit":"hộp","status":"Đang bán","image":"assets/images/8935000002019.webp"},{"id":29,"barcode":"8935000002020","name":"Lốc 5 chai sữa uống lên men Yakult 65ml","category":"Sữa & sữa chua","price":24000,"stock":35,"min":10,"unit":"lốc","status":"Đang bán","image":"assets/images/8935000002020.jpg"},{"id":30,"barcode":"8935000002021","name":"Lốc 4 hộp sữa chua ít đường TH True Yogurt 100g","category":"Sữa & sữa chua","price":30500,"stock":35,"min":10,"unit":"hộp","status":"Đang bán","image":"assets/images/8935000002021.webp"},{"id":31,"barcode":"8935000002022","name":"Mì khoai tây Omachi tôm chua cay Thái ly 66g","category":"Mì & ăn liền","price":11000,"stock":90,"min":30,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002022.webp"},{"id":32,"barcode":"8935000002023","name":"Mì 3 Miền Tôm sú chua cay nam bộ gói 75g","category":"Mì & ăn liền","price":5300,"stock":100,"min":30,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002023.webp"},{"id":33,"barcode":"8935000002024","name":"Mì Kokomi tôm chua cay chanh ớt gói 75g","category":"Mì & ăn liền","price":4700,"stock":95,"min":30,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002024.webp"},{"id":34,"barcode":"8935000002025","name":"Mì Modern lẩu Thái tôm ly 67g","category":"Mì & ăn liền","price":9100,"stock":80,"min":30,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002025.webp"},{"id":35,"barcode":"8935000002026","name":"Phở bò Vifon gói 90g (có gói thịt thật)","category":"Mì & ăn liền","price":18900,"stock":60,"min":20,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002026.webp"},{"id":36,"barcode":"8935000002027","name":"Nước mắm Nam Ngư Phú Quốc đậm đặc 32 độ đạm chai 500ml","category":"Dầu ăn & gia vị","price":71000,"stock":35,"min":10,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002027.webp"},{"id":37,"barcode":"8935000002028","name":"Nước tương Chinsu 500ml","category":"Dầu ăn & gia vị","price":24000,"stock":40,"min":10,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002028.webp"},{"id":38,"barcode":"8935000002029","name":"Tương ớt Cholimex 270g","category":"Dầu ăn & gia vị","price":13700,"stock":42,"min":10,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002029.webp"},{"id":39,"barcode":"8935000002030","name":"Tương ớt Chinsu 250g","category":"Dầu ăn & gia vị","price":18000,"stock":44,"min":10,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002030.webp"},{"id":40,"barcode":"8935000002031","name":"Hạt nêm Knorr thịt thăn, xương ống, tủy gói 400g","category":"Dầu ăn & gia vị","price":39500,"stock":38,"min":10,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002031.webp"},{"id":41,"barcode":"8935000002032","name":"Bột ngọt hạt lớn Ajinomoto gói 454g","category":"Dầu ăn & gia vị","price":37000,"stock":36,"min":10,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002032.webp"},{"id":42,"barcode":"8935000002033","name":"Đường thiên nhiên Biên Hòa 1kg","category":"Dầu ăn & gia vị","price":38000,"stock":45,"min":10,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002033.webp"},{"id":43,"barcode":"8935000002034","name":"Muối sấy I-ốt Sosal Group gói 1kg","category":"Dầu ăn & gia vị","price":8000,"stock":50,"min":10,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002034.webp"},{"id":44,"barcode":"8935000002035","name":"Nước mắm cao đạm Liên Thành nhãn bạc 30 độ đạm chai 500ml","category":"Dầu ăn & gia vị","price":75000,"stock":25,"min":8,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002035.webp"},{"id":45,"barcode":"8935000002036","name":"Ngũ cốc dinh dưỡng VinaCafé B_fast bịch 500g","category":"Ăn sáng & ngũ cốc","price":70500,"stock":35,"min":10,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002036.webp"},{"id":46,"barcode":"8935000002037","name":"Bột ngũ cốc ăn kiêng Việt Đài gói 525g","category":"Ăn sáng & ngũ cốc","price":95000,"stock":20,"min":8,"unit":"bịch","status":"Đang bán","image":"assets/images/8935000002037.webp"},{"id":47,"barcode":"8935000002038","name":"Yến mạch nguyên chất Yumfood hũ 800g","category":"Ăn sáng & ngũ cốc","price":139000,"stock":18,"min":8,"unit":"hũ","status":"Đang bán","image":"assets/images/8935000002038.webp"},{"id":48,"barcode":"8935000002039","name":"Bánh quy nhân kem vani Oreo gói 105g","category":"Bánh kẹo","price":26000,"stock":48,"min":12,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002039.webp"},{"id":49,"barcode":"8935000002040","name":"Bánh chocopie Orion hộp 217.8g (6 cái)","category":"Bánh kẹo","price":28000,"stock":30,"min":10,"unit":"hộp","status":"Đang bán","image":"assets/images/8935000002040.webp"},{"id":50,"barcode":"8935000002041","name":"Bánh cracker vị rau AFC Dinh Dưỡng hộp 172g","category":"Bánh kẹo","price":31000,"stock":32,"min":10,"unit":"hộp","status":"Đang bán","image":"assets/images/8935000002041.webp"},{"id":51,"barcode":"8935000002042","name":"Kẹo mềm hương trái cây Alpenliebe 2Chew gói 84g","category":"Bánh kẹo","price":18900,"stock":50,"min":12,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002042.webp"},{"id":52,"barcode":"8935000002043","name":"Kẹo ngậm không đường Mentos hương đào bạc hà hũ 17.5g","category":"Bánh kẹo","price":20000,"stock":55,"min":12,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002043.webp"},{"id":53,"barcode":"8935000002044","name":"Trà Lipton Ice Tea chanh mật ong hộp 224g (16 gói x 12g)","category":"Trà & cà phê","price":39000,"stock":35,"min":10,"unit":"hộp","status":"Đang bán","image":"assets/images/8935000002044.webp"},{"id":54,"barcode":"8935000002045","name":"Trà Cozy hương đào hộp 50g (25 gói x 2g)","category":"Trà & cà phê","price":34500,"stock":30,"min":10,"unit":"hộp","status":"Đang bán","image":"assets/images/8935000002045.webp"},{"id":55,"barcode":"8935000002046","name":"Cà phê sữa G7 3 in 1 800g","category":"Trà & cà phê","price":177000,"stock":30,"min":10,"unit":"hộp","status":"Đang bán","image":"assets/images/8935000002046.webp"},{"id":56,"barcode":"8935000002047","name":"Cà phê sữa Highlands 235ml","category":"Trà & cà phê","price":15800,"stock":25,"min":8,"unit":"lon","status":"Đang bán","image":"assets/images/8935000002047.webp"},{"id":57,"barcode":"8935000002048","name":"Nước giặt OMO Matic Comfort cửa trước hương oải hương thư thái túi 2.1kg","category":"Vệ sinh gia đình","price":115000,"stock":22,"min":8,"unit":"túi","status":"Đang bán","image":"assets/images/8935000002048.webp"},{"id":58,"barcode":"8935000002049","name":"Nước giặt Ariel chuyên gia cửa trước hương sen nhài túi 3.05kg","category":"Vệ sinh gia đình","price":179000,"stock":20,"min":8,"unit":"túi","status":"Đang bán","image":"assets/images/8935000002049.webp"},{"id":59,"barcode":"8935000002050","name":"Nước rửa chén Sunlight khử mùi tanh matcha trà Nhật túi 1.9 lít","category":"Vệ sinh gia đình","price":55000,"stock":35,"min":10,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002050.webp"},{"id":60,"barcode":"8935000002051","name":"Nước xả vải Comfort hoa trắng tinh khôi túi 2.3 lít","category":"Vệ sinh gia đình","price":159000,"stock":25,"min":8,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002051.webp"},{"id":61,"barcode":"8935000002052","name":"Nước xả vải Gift hương nước hoa Dreamy túi 3.2kg","category":"Vệ sinh gia đình","price":18000,"stock":20,"min":8,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002052.webp"},{"id":62,"barcode":"8935000002053","name":"Nước rửa tay Lifebuoy bạc bảo vệ chai 450ml","category":"Chăm sóc cá nhân","price":74000,"stock":28,"min":8,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002053.webp"},{"id":63,"barcode":"8935000002054","name":"Sữa tắm serum Dove Pro-Ceramide Radiance sáng da rạng rỡ hoa Sakura & muối hồng 500g","category":"Chăm sóc cá nhân","price":162000,"stock":24,"min":8,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002054.webp"},{"id":64,"barcode":"8935000002055","name":"Dầu gội hương nước hoa Romano Classic tóc chắc khoẻ 180g","category":"Chăm sóc cá nhân","price":77500,"stock":20,"min":8,"unit":"chai","status":"Đang bán","image":"assets/images/8935000002055.webp"},{"id":65,"barcode":"8935000002056","name":"Kem đánh răng P/S trắng răng muối hồng và hoa cúc 230g","category":"Chăm sóc cá nhân","price":32000,"stock":45,"min":10,"unit":"tuýp","status":"Đang bán","image":"assets/images/8935000002056.webp"},{"id":66,"barcode":"8935000002057","name":"Kem đánh răng Colgate MaxFresh tinh chất than tre cho hơi thở thơm mát và làm trắng răng 225g tặng bàn chải đánh răng lông mềm","category":"Chăm sóc cá nhân","price":45000,"stock":40,"min":10,"unit":"tuýp","status":"Đang bán","image":"assets/images/8935000002057.webp"},{"id":67,"barcode":"8935000002058","name":"Dao cạo râu Gillette Vector 3","category":"Chăm sóc cá nhân","price":42000,"stock":15,"min":5,"unit":"cái","status":"Đang bán","image":"assets/images/8935000002058.webp"},{"id":68,"barcode":"8935000002059","name":"Nước xả cho bé Comfort với công thức riêng dịu nhẹ cho da nhạy cảm 10 góix20ml","category":"Chăm sóc cá nhân","price":21000,"stock":18,"min":5,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002059.webp"},{"id":69,"barcode":"8935000002060","name":"Băng vệ sinh Diana Super Night 4 miếng","category":"Chăm sóc cá nhân","price":22500,"stock":30,"min":8,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002060.webp"},{"id":70,"barcode":"8935000002061","name":"10 cuộn giấy vệ sinh Bless You À La Vie 2 lớp","category":"Giấy & khăn","price":99000,"stock":30,"min":10,"unit":"cuộn","status":"Đang bán","image":"assets/images/8935000002061.webp"},{"id":71,"barcode":"8935000002062","name":"K10 gói khăn giấy bỏ túi Pulppy 3 lớp 10 tờ","category":"Giấy & khăn","price":23000,"stock":40,"min":10,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002062.webp"},{"id":72,"barcode":"8935000002063","name":"Vỉ 4 viên pin tiểu AAA Panasonic Alkaline LR03T/4BPKV (LR03T/4B-V)","category":"Điện gia dụng","price":63000,"stock":25,"min":8,"unit":"vỉ","status":"Đang bán","image":"assets/images/8935000002063.webp"},{"id":73,"barcode":"8935000002064","name":"Thịt đùi heo C.P","category":"Thịt & đông lạnh","price":29400,"stock":20,"min":8,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002064.webp"},{"id":74,"barcode":"8935000002065","name":"Ba chỉ bò Mỹ Hot pot An Gia Food gói 250g","category":"Thịt & đông lạnh","price":125000,"stock":15,"min":5,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002065.webp"},{"id":75,"barcode":"8935000002066","name":"Cá basa phi lê đông lạnh","category":"Thịt & đông lạnh","price":33750,"stock":12,"min":5,"unit":"gói","status":"Đang bán","image":"assets/images/8935000002066.webp"}];
 let cart = [];
 let currentPage = 'pos';
@@ -149,15 +163,53 @@ function readStaticAccounts(){
 function writeStaticAccounts(accounts){
   localStorage.setItem(staticAccountKey,JSON.stringify(accounts));
 }
-function startUserSession(user){
+function permissionRoleId(user){
+  if(user?.role==='Nhân viên bán hàng')return 1;
+  if(user?.role==='Quản lý')return 2;
+  return 0;
+}
+function getVisibleNavItems(user){
+  if(user?.role==='Quản trị')return navItems;
+  const roleId=permissionRoleId(user);
+  if(!roleId)return navItems;
+  const enabled=new Set(rolePermissions[roleId]||[]);
+  return navItems.filter(([key])=>permissionFeatures.some(feature=>feature.key===key&&enabled.has(feature.id)));
+}
+async function loadRolePermissions(){
+  const result=await apiPost('permissions');
+  if(!Array.isArray(result.items))throw new Error('Máy chủ trả dữ liệu phân quyền không hợp lệ.');
+  const loaded={};
+  result.items.forEach(item=>{
+    const roleId=Number(item.MaNhom);
+    if(![1,2].includes(roleId))return;
+    if(!loaded[roleId])loaded[roleId]=[];
+    if(item.MaChucNang!==null&&item.MaChucNang!==undefined){
+      const functionId=Number(item.MaChucNang);
+      if(functionId===8)return;
+      if(!permissionFeatures.some(feature=>feature.id===functionId)){
+        throw new Error('Dữ liệu phân quyền chứa chức năng không hợp lệ.');
+      }
+      loaded[roleId].push(functionId);
+    }
+  });
+  if(loaded[2]&&!loaded[2].includes(5)){
+    throw new Error('Nhóm Quản lý cần quyền Nhân viên để duy trì quản lý phân quyền. Hãy chạy migration database.');
+  }
+  rolePermissions={...rolePermissions,...Object.fromEntries(
+    Object.entries(loaded).map(([roleId,functionIds])=>[roleId,[...new Set(functionIds)]])
+  )};
+}
+async function startUserSession(user){
   document.getElementById('loginPage').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
   document.getElementById('userName').textContent=user.name;
   document.getElementById('userRole').textContent=user.role;
   document.getElementById('userAvatar').textContent=user.role==='Quản trị'?'QT':user.role==='Quản lý'?'QL':'NV';
   localStorage.setItem('bhxCurrentUser',JSON.stringify(user));
+  try{await loadRolePermissions()}
+  catch(error){toast(error.message,true)}
   renderNav(user);
-  navigate('pos');
+  navigate(getVisibleNavItems(user)[0]?.[0]||'pos');
   loadDatabaseData();
 }
 
@@ -192,7 +244,7 @@ async function restoreRemoteSession(){
   if(!sessionStorage.getItem('bhxApiToken'))return;
   try{
     const result=await apiPost('session');
-    startUserSession(result.user);
+    await startUserSession(result.user);
   }catch(error){
     sessionStorage.removeItem('bhxApiToken');
     localStorage.removeItem('bhxCurrentUser');
@@ -214,13 +266,13 @@ async function login(e){
       const account=readStaticAccounts().find(item=>item.username===username);
       if(account&&[1,2].includes(Number(account.status))&&
         await window.BHXStaticAuth.verifyPassword(password,account.passwordCredential)){
-        startUserSession({id:account.id,username:account.username,name:account.name,role:account.role});
+        await startUserSession({id:account.id,username:account.username,name:account.name,role:account.role});
         return;
       }
       const demoUser=demoUsers[username];
       const demoAccountOverridden=demoUser&&readStaticAccounts().some(item=>Number(item.id)===Number(demoUser.id));
       if(password==='Bhx@123'&&demoUser&&!demoAccountOverridden){
-        startUserSession(demoUsers[username]);
+        await startUserSession(demoUsers[username]);
         return;
       }
       document.getElementById('loginError').textContent='Tên đăng nhập hoặc mật khẩu không đúng.';
@@ -237,7 +289,7 @@ async function login(e){
       if(typeof data.token!=='string'||!data.token)throw new Error('Node API chưa trả về phiên đăng nhập hợp lệ.');
       sessionStorage.setItem('bhxApiToken',data.token);
     }
-    startUserSession(data.user);
+    await startUserSession(data.user);
   }catch(error){
     document.getElementById('loginError').textContent=error.message||'Không thể kết nối máy chủ đăng nhập.';
   }
@@ -316,7 +368,57 @@ function staticProductImage(id){
   return paths[id]||'';
 }
 
+const staticPermissionStorageKey='bhxRoleNavigationPermissions';
+function readStaticRolePermissions(){
+  const saved=localStorage.getItem(staticPermissionStorageKey);
+  if(saved===null)return {
+    1:[...defaultRolePermissions[1]],
+    2:[...defaultRolePermissions[2]]
+  };
+  let parsed;
+  try{parsed=JSON.parse(saved)}
+  catch{throw new Error('Dữ liệu phân quyền trên trình duyệt bị lỗi.')}
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('Dữ liệu phân quyền trên trình duyệt bị lỗi.');
+  const validIds=new Set(permissionFeatures.map(feature=>feature.id));
+  return [1,2].reduce((permissions,roleId)=>{
+    const functions=parsed[roleId]??defaultRolePermissions[roleId];
+    if(!Array.isArray(functions)||functions.some(id=>!validIds.has(Number(id)))){
+      throw new Error('Dữ liệu phân quyền trên trình duyệt bị lỗi.');
+    }
+    permissions[roleId]=[...new Set(functions.map(Number))];
+    return permissions;
+  },{});
+}
+
 async function staticApiFallback(action,data={}){
+  if(action==='permissions'){
+    const permissions=readStaticRolePermissions();
+    const roleNames={1:'Nhân viên bán hàng',2:'Quản lý'};
+    return {success:true,items:[1,2].flatMap(roleId=>{
+      const rows=permissions[roleId].map(functionId=>({
+        MaNhom:roleId,TenNhom:roleNames[roleId],MaChucNang:functionId,
+        TenChucNang:permissionFeatures.find(feature=>feature.id===functionId)?.name||''
+      }));
+      return rows.length?rows:[{MaNhom:roleId,TenNhom:roleNames[roleId],MaChucNang:null,TenChucNang:null}];
+    })};
+  }
+  if(action==='permission_save'){
+    const roleId=Number(data.role);
+    const rawFunctions=Array.isArray(data.functions)?data.functions:
+      typeof data.functions==='string'?data.functions.split(','):[];
+    const functionIds=rawFunctions.map(Number);
+    const validIds=new Set(permissionFeatures.map(feature=>feature.id));
+    if(![1,2].includes(roleId)||functionIds.some(id=>!Number.isSafeInteger(id)||!validIds.has(id))){
+      throw new Error('Nhóm quyền hoặc chức năng không hợp lệ.');
+    }
+    if(roleId===2&&!functionIds.includes(5)){
+      throw new Error('Nhóm Quản lý cần giữ quyền truy cập Nhân viên để quản lý phân quyền.');
+    }
+    const permissions=readStaticRolePermissions();
+    permissions[roleId]=[...new Set(functionIds)];
+    localStorage.setItem(staticPermissionStorageKey,JSON.stringify(permissions));
+    return {success:true};
+  }
   if(action==='products'){
     let savedStock={};
     let savedExpiry={};
@@ -658,17 +760,23 @@ async function loadDatabaseData(){
 }
 function renderNav(user){
   const nav=document.getElementById('mainNav');
-  const role=user?.role||'';
-  let visibleItems;
-  if(role==='Nhân viên bán hàng'){
-    visibleItems=navItems.filter(([key])=>['pos','products','customers','invoices'].includes(key));
-  }else{
-    visibleItems=navItems;
-  }
+  const visibleItems=getVisibleNavItems(user);
   nav.innerHTML=visibleItems.map(([key,label,icon])=>`<button class="nav-item" data-page="${key}">${icons[icon]}<span>${label}</span></button>`).join('');
   nav.querySelectorAll('.nav-item').forEach(btn=>btn.addEventListener('click',()=>navigate(btn.dataset.page)));
 }
 function navigate(page){
+  const currentUser=JSON.parse(localStorage.getItem('bhxCurrentUser')||'{}');
+  const visibleItems=getVisibleNavItems(currentUser);
+  if(!visibleItems.some(([key])=>key===page)){
+    if(!visibleItems.length){
+      currentPage='';
+      document.getElementById('pageBreadcrumb').textContent='Bách Hóa Xanh';
+      document.getElementById('pageTitle').textContent='Không có chức năng được cấp quyền';
+      document.getElementById('pageContent').innerHTML='<div class="empty-state">Tài khoản chưa được cấp quyền truy cập chức năng nào.</div>';
+      return;
+    }
+    page=visibleItems[0][0];
+  }
   currentPage=page;
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
   const item=navItems.find(x=>x[0]===page);
@@ -1286,7 +1394,7 @@ function renderEmployees(){
   const canManagePermissions=['Quản lý','Quản trị'].includes(currentUser.role);
   const permissionCard=canManagePermissions?`
     <div class="panel" style="overflow:auto;margin-bottom:16px">
-      <div class="panel-header"><h2>Phân quyền tài khoản quản lý</h2></div>
+      <div class="panel-header"><h2>Lưới phân quyền thanh điều hướng</h2></div>
       <table id="permissionTable">
         <thead><tr><th>Chức năng</th><th>Nhân viên bán hàng</th><th>Quản lý</th></tr></thead>
         <tbody></tbody>
@@ -1297,40 +1405,42 @@ function renderEmployees(){
   if(canManagePermissions)setupEmployeePermissionGrid();
 }
 function setupEmployeePermissionGrid(){
-  const functions=[
-    {id:1,name:'Bán hàng'},{id:2,name:'Sản phẩm'},{id:3,name:'Danh mục'},
-    {id:4,name:'Khuyến mãi'},{id:5,name:'Nhân viên'},
-    {id:6,name:'Hóa đơn'},{id:7,name:'Báo cáo'}
-  ];
-  const defaultPermissions={
-    'Nhân viên bán hàng':[true,false,false,false,false,true,true],
-    'Quản lý':[true,true,true,true,true,true,true]
-  };
-  let permissions;
-  try{permissions=JSON.parse(localStorage.getItem('bhxPermissions'))||defaultPermissions}
-  catch{permissions=defaultPermissions}
-
   const table=document.querySelector('#permissionTable tbody');
-  table.innerHTML=functions.map((item,index)=>`
+  table.innerHTML=permissionFeatures.map(feature=>`
     <tr>
-      <td><strong>${item.name}</strong></td>
-      ${['Nhân viên bán hàng','Quản lý'].map(role=>`
-        <td><input type="checkbox" class="permission-check" data-role="${role}" data-index="${index}" ${permissions[role]?.[index]? 'checked':''}></td>
+      <td><strong>${feature.name}</strong></td>
+      ${[[1,'Nhân viên bán hàng'],[2,'Quản lý']].map(([roleId,role])=>`
+        <td><input type="checkbox" class="permission-check" data-role-id="${roleId}" data-function-id="${feature.id}" ${rolePermissions[roleId]?.includes(feature.id)?'checked':''} ${roleId===2&&feature.id===5?'disabled title="Cần thiết để quản lý nhân viên và phân quyền"':''}></td>
       `).join('')}
     </tr>`).join('');
 
   table.querySelectorAll('.permission-check').forEach(input=>{
     input.addEventListener('change',()=>{
-      const role=input.dataset.role;
-      const index=Number(input.dataset.index);
-      permissions[role]=permissions[role]||functions.map(()=>false);
-      permissions[role][index]=input.checked;
-      localStorage.setItem('bhxPermissions',JSON.stringify(permissions));
-      const roleId=role==='Nhân viên bán hàng'?1:2;
-      const functionIds=functions.filter((_,i)=>permissions[role][i]).map(item=>item.id);
+      const roleId=Number(input.dataset.roleId);
+      const functionId=Number(input.dataset.functionId);
+      const previous=rolePermissions[roleId]||[];
+      const functionIds=input.checked
+        ?[...new Set([...previous,functionId])]
+        :previous.filter(id=>id!==functionId);
+      const roleCheckboxes=table.querySelectorAll(`.permission-check[data-role-id="${roleId}"]`);
+      roleCheckboxes.forEach(checkbox=>checkbox.disabled=true);
       apiPost('permission_save',{role:roleId,functions:functionIds})
-        .then(()=>toast('Đã lưu phân quyền cho nhóm '+role+'.'))
-        .catch(error=>toast(error.message,true));
+        .then(()=>{
+          rolePermissions[roleId]=functionIds;
+          const currentUser=JSON.parse(localStorage.getItem('bhxCurrentUser')||'{}');
+          if(permissionRoleId(currentUser)===roleId){
+            renderNav(currentUser);
+            navigate(currentPage);
+          }
+          toast('Đã lưu phân quyền cho nhóm '+(roleId===1?'Nhân viên bán hàng':'Quản lý')+'.');
+        })
+        .catch(error=>{
+          input.checked=previous.includes(functionId);
+          toast(error.message,true);
+        })
+        .finally(()=>roleCheckboxes.forEach(checkbox=>{
+          checkbox.disabled=Number(checkbox.dataset.roleId)===2&&Number(checkbox.dataset.functionId)===5;
+        }));
     });
   });
 }
@@ -1609,124 +1719,6 @@ function exportReportExcel(){
   link.remove();
   URL.revokeObjectURL(url);
   toast('Đã xuất báo cáo Excel.');
-}
-
-function renderPermissions(){
-  const currentUser=JSON.parse(localStorage.getItem('bhxCurrentUser')||'{}');
-  if(!['Quản lý','Quản trị'].includes(currentUser.role)){
-    document.getElementById('pageContent').innerHTML='<div class="empty-state">Bạn không có quyền truy cập chức năng phân quyền.</div>';
-    toast('Chức năng phân quyền chỉ dành cho tài khoản quản trị.',true);
-    return;
-  }
-
-  const functions=[
-    'Bán hàng','Sản phẩm','Danh mục','Khuyến mãi','Nhân viên',
-    'Hóa đơn','Báo cáo'
-  ];
-  const defaultPermissions={
-    'Nhân viên bán hàng':[true,false,false,false,false,true,false,true],
-    'Quản lý':[true,true,true,true,true,true,true,true]
-  };
-  let permissions;
-  try{permissions=JSON.parse(localStorage.getItem('bhxPermissions'))||defaultPermissions}
-  catch{permissions=defaultPermissions}
-
-  document.getElementById('pageContent').innerHTML=`
-    <div class="toolbar">
-      <div>
-        <span class="tag green">Tài khoản quản lý</span>
-        <p style="margin:8px 0 0;color:var(--muted)">Thiết lập chức năng cho từng nhóm người dùng.</p>
-      </div>
-      <button class="primary-button" id="addAccountButton">Tạo tài khoản</button>
-    </div>
-    <div class="panel" style="overflow:auto;margin-bottom:16px">
-      <div class="panel-header"><h2>Lưới phân quyền</h2></div>
-      <table id="permissionTable">
-        <thead><tr><th>Chức năng</th><th>Nhân viên bán hàng</th><th>Quản lý</th></tr></thead>
-        <tbody>${functions.map((name,index)=>`
-          <tr>
-            <td><strong>${name}</strong></td>
-            ${['Nhân viên bán hàng','Quản lý'].map(role=>`
-              <td><input type="checkbox" class="permission-check" data-role="${role}" data-index="${index}" ${permissions[role]?.[index]? 'checked':''}></td>
-            `).join('')}
-          </tr>`).join('')}</tbody>
-      </table>
-    </div>
-    <div class="panel">
-      <div class="panel-header"><h2>Tài khoản quản trị tạo</h2></div>
-      <div class="table-wrap" id="adminAccountList"></div>
-    </div>`;
-
-  document.querySelectorAll('.permission-check').forEach(input=>{
-    input.addEventListener('change',()=>{
-      const role=input.dataset.role;
-      const index=Number(input.dataset.index);
-      permissions[role]=permissions[role]||functions.map(()=>false);
-      permissions[role][index]=input.checked;
-      localStorage.setItem('bhxPermissions',JSON.stringify(permissions));
-      const roleId=role==='Nhân viên bán hàng'?1:2;
-      const functionIds=permissions[role].map((enabled,i)=>enabled?i+1:0).filter(Boolean);
-      apiPost('permission_save',{role:roleId,functions:functionIds})
-        .then(()=>toast('Đã lưu phân quyền cho nhóm '+role+'.'))
-        .catch(error=>toast(error.message,true));
-    });
-  });
-
-  document.getElementById('addAccountButton').addEventListener('click',openAdminAccountModal);
-  renderAdminAccounts();
-  apiPost('employees').then(result=>{
-    renderAdminAccounts(result.items);
-  }).catch(error=>toast(error.message,true));
-}
-
-function getAdminAccounts(){
-  try{return JSON.parse(localStorage.getItem('bhxAdminAccounts'))||[
-    ['NV001','Nguyễn Minh Quản','quanly','Quản lý','Đang làm việc'],
-    ['NV002','Trần Thu Hằng','nhanvien','Nhân viên bán hàng','Đang làm việc']
-  ]}catch{return []}
-}
-
-function renderAdminAccounts(items){
-  const accounts=Array.isArray(items)?items.map(nv=>[
-    'TK'+String(nv.MaTK||nv.MaNV).padStart(3,'0'),nv.TenNV,nv.TenDangNhap||'',nv.TenNhom||'Nhân viên bán hàng',nv.TenTrangThaiNV
-  ]):getAdminAccounts();
-  document.getElementById('adminAccountList').innerHTML=`
-    <table><thead><tr><th>Mã tài khoản</th><th>Họ tên</th><th>Tên đăng nhập</th><th>Nhóm quyền</th><th>Trạng thái</th></tr></thead>
-    <tbody>${accounts.map(row=>`<tr><td>${esc(row[0])}</td><td><strong>${esc(row[1])}</strong></td><td>${esc(row[2])}</td><td>${esc(row[3])}</td><td><span class="tag ${row[4]==='Đang làm việc'?'green':'orange'}">${esc(row[4])}</span></td></tr>`).join('')}</tbody></table>`;
-}
-
-function openAdminAccountModal(){
-  openModal('Tạo tài khoản',`
-    <div class="form-grid">
-      <div class="field"><label>Họ tên nhân viên</label><input id="adminAccountName" maxlength="100"></div>
-      <div class="field"><label>Số điện thoại</label><input id="adminAccountPhone" maxlength="10" inputmode="numeric"></div>
-      <div class="field"><label>Tên đăng nhập</label><input id="adminAccountUsername" maxlength="50"></div>
-      <div class="field"><label>Mật khẩu</label><input id="adminAccountPassword" type="password" maxlength="50"></div>
-      <div class="field"><label>Nhóm quyền</label><select id="adminAccountRole"><option>Nhân viên bán hàng</option><option>Quản lý</option></select></div>
-      <div class="field"><label>Trạng thái làm việc</label><select id="adminAccountStatus"><option>Đang làm việc</option><option>Thử việc</option><option>Tạm nghỉ</option><option>Đã nghỉ việc</option></select></div>
-    </div>`,
-    ()=>{
-      const name=document.getElementById('adminAccountName').value.trim();
-      const phone=document.getElementById('adminAccountPhone').value.trim();
-      const username=document.getElementById('adminAccountUsername').value.trim();
-      const password=document.getElementById('adminAccountPassword').value;
-      if(name.length<2||name.length>100){toast('Họ tên phải từ 2 đến 100 ký tự.',true);return false}
-      if(!/^0[35789][0-9]{8}$/.test(phone)){toast('Số điện thoại phải có 10 chữ số di động Việt Nam, bắt đầu bằng 03, 05, 07, 08 hoặc 09.',true);return false}
-      if(!/^[a-zA-Z0-9_]{4,50}$/.test(username)){toast('Tên đăng nhập phải từ 4 đến 50 ký tự, không dấu và không khoảng trắng.',true);return false}
-      if(password.length<6||password.length>50||password.trim()!==password||/\s/.test(password)){toast('Mật khẩu phải từ 6 đến 50 ký tự, không khoảng trắng đầu/cuối và không chứa khoảng trắng.',true);return false}
-      const accounts=getAdminAccounts();
-      if(accounts.some(row=>row[2]===username)){toast('Tên đăng nhập đã tồn tại.',true);return false}
-      const role=document.getElementById('adminAccountRole').value;
-      const statusName=document.getElementById('adminAccountStatus').value;
-      const status=['Đang làm việc','Thử việc','Tạm nghỉ','Đã nghỉ việc'].indexOf(statusName)+1;
-      apiPost('employee_save',{name,phone,username,password,role,status})
-        .then(async()=>{
-          await loadDatabaseData();
-          const result=await apiPost('employees');
-          renderAdminAccounts(result.items);
-          toast('Đã tạo tài khoản.');
-        }).catch(error=>toast(error.message,true));
-    });
 }
 
 function exportReportPdf(){
