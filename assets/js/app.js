@@ -661,7 +661,7 @@ function renderNav(user){
   const role=user?.role||'';
   let visibleItems;
   if(role==='Nhân viên bán hàng'){
-    visibleItems=navItems.filter(([key])=>['pos','invoices'].includes(key));
+    visibleItems=navItems.filter(([key])=>['pos','products','customers','invoices'].includes(key));
   }else{
     visibleItems=navItems;
   }
