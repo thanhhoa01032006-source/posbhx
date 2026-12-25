@@ -76,6 +76,37 @@ test('a static employee account survives reload and can log in again',async()=>{
   assert.equal(JSON.parse(storage.getItem('bhxCurrentUser')).username,employee.username);
 });
 
+test('editing an employee updates the username and password used for login',async()=>{
+  const storage=createStorage();
+  const first=createStaticApp(storage);
+  const employee={name:'Demo Staff',phone:'0987654321',address:'',username:'oldstaff',password:'Old@123',role:'Nhân viên bán hàng',status:1};
+  const saved=await first.hooks.staticApiFallback('employee_save',employee);
+
+  await first.hooks.staticApiFallback('employee_update',{
+    id:saved.id,name:employee.name,phone:employee.phone,address:'',
+    username:'newstaff',password:'',status:1
+  });
+
+  const second=createStaticApp(storage);
+  const employees=await second.hooks.staticApiFallback('employees');
+  assert.equal(employees.items.find(item=>item.MaNV===saved.id).TenDangNhap,'newstaff');
+  await second.hooks.login({preventDefault(){},target:{values:{username:'newstaff',password:'Old@123'}}});
+  assert.equal(JSON.parse(storage.getItem('bhxCurrentUser')).username,'newstaff');
+
+  await second.hooks.staticApiFallback('employee_update',{
+    id:saved.id,name:employee.name,phone:employee.phone,address:'',
+    username:'newstaff',password:'Changed@456',status:1
+  });
+  assert.equal(storage.getItem('bhxStaticAccounts').includes('Changed@456'),false);
+
+  const third=createStaticApp(storage);
+  await third.hooks.login({preventDefault(){},target:{values:{username:'newstaff',password:'Old@123'}}});
+  assert.equal(third.elements.get('loginError').textContent,'Tên đăng nhập hoặc mật khẩu không đúng.');
+
+  await third.hooks.login({preventDefault(){},target:{values:{username:'newstaff',password:'Changed@456'}}});
+  assert.equal(JSON.parse(storage.getItem('bhxCurrentUser')).username,'newstaff');
+});
+
 test('static reports return daily revenue for the selected date range',async()=>{
   const staticData={
     days:['2026-12-13','2026-12-14','2026-12-15'],

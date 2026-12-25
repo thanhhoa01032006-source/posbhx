@@ -236,7 +236,7 @@ if($action==='permission_save'){
 if($action==='employees'){
     require_role(['Quản lý','Quản trị']);
     $stmt=$pdo->query('SELECT nv.MaNV,nv.TenNV,nv.SDT,nv.DiaChi,nv.NgayVaoLam,nv.FK_MaTrangThaiNV,
-                              tt.TenTrangThaiNV,nhom.TenNhom,tk.MaTK,tkt.TenDangNhap
+                              tt.TenTrangThaiNV,nhom.TenNhom,tkt.MaTK,tkt.TenDangNhap
                        FROM NHAN_VIEN nv
                        JOIN TRANG_THAI_NV tt ON tt.MaTrangThaiNV=nv.FK_MaTrangThaiNV
                        LEFT JOIN TAI_KHOAN tkt ON tkt.FK_MaNV=nv.MaNV
@@ -285,17 +285,56 @@ if($action==='employee_update'){
     $name=trim((string)($input['name']??''));
     $phone=trim((string)($input['phone']??''));
     $address=trim((string)($input['address']??''));
+    $username=trim((string)($input['username']??''));
+    $password=(string)($input['password']??'');
     $status=(int)($input['status']??1);
     if($id<=0)json_response(['success'=>false,'message'=>'Nhân viên không hợp lệ.'],422);
     if(mb_strlen($name)<2||mb_strlen($name)>100)json_response(['success'=>false,'message'=>'Họ tên nhân viên phải từ 2 đến 100 ký tự.'],422);
     if(!preg_match('/^0[35789][0-9]{8}$/',$phone))json_response(['success'=>false,'message'=>'Số điện thoại di động Việt Nam không hợp lệ.'],422);
     if(mb_strlen($address)>200)json_response(['success'=>false,'message'=>'Địa chỉ nhân viên không được quá 200 ký tự.'],422);
-    $phoneCheck=$pdo->prepare('SELECT MaNV FROM NHAN_VIEN WHERE SDT=? AND MaNV<>?');
-    $phoneCheck->execute([$phone,$id]);
-    if($phoneCheck->fetch())json_response(['success'=>false,'message'=>'Số điện thoại đã được sử dụng bởi nhân viên khác.'],422);
-    $stmt=$pdo->prepare('UPDATE NHAN_VIEN SET TenNV=?,SDT=?,DiaChi=?,FK_MaTrangThaiNV=? WHERE MaNV=?');
-    $stmt->execute([$name,$phone,$address,$status,$id]);
-    json_response(['success'=>true]);
+    if(!preg_match('/^[a-zA-Z0-9_]{4,50}$/',$username))json_response(['success'=>false,'message'=>'Tên đăng nhập phải từ 4 đến 50 ký tự, không dấu và không khoảng trắng.'],422);
+    if($password!==''&&(strlen($password)<6||strlen($password)>50||trim($password)!==$password||preg_match('/\s/',$password)))json_response(['success'=>false,'message'=>'Mật khẩu phải từ 6 đến 50 ký tự, không khoảng trắng đầu/cuối và không chứa khoảng trắng.'],422);
+    if(!in_array($status,[1,2,3,4],true))json_response(['success'=>false,'message'=>'Trạng thái nhân viên không hợp lệ.'],422);
+    $passwordHash=$password!==''?password_hash($password,PASSWORD_DEFAULT):null;
+    $pdo->beginTransaction();
+    try{
+        $phoneCheck=$pdo->prepare('SELECT MaNV FROM NHAN_VIEN WHERE SDT=? AND MaNV<>?');
+        $phoneCheck->execute([$phone,$id]);
+        if($phoneCheck->fetch()){
+            $pdo->rollBack();
+            json_response(['success'=>false,'message'=>'Số điện thoại đã được sử dụng bởi nhân viên khác.'],422);
+        }
+        $accountStmt=$pdo->prepare('SELECT MaTK FROM TAI_KHOAN WHERE FK_MaNV=? FOR UPDATE');
+        $accountStmt->execute([$id]);
+        $account=$accountStmt->fetch();
+        if(!$account){
+            $pdo->rollBack();
+            json_response(['success'=>false,'message'=>'Nhân viên chưa có tài khoản đăng nhập.'],422);
+        }
+        $usernameCheck=$pdo->prepare('SELECT MaTK FROM TAI_KHOAN WHERE TenDangNhap=? AND MaTK<>?');
+        $usernameCheck->execute([$username,$account['MaTK']]);
+        if($usernameCheck->fetch()){
+            $pdo->rollBack();
+            json_response(['success'=>false,'message'=>'Tên đăng nhập đã được sử dụng.'],422);
+        }
+        $stmt=$pdo->prepare('UPDATE NHAN_VIEN SET TenNV=?,SDT=?,DiaChi=?,FK_MaTrangThaiNV=? WHERE MaNV=?');
+        $stmt->execute([$name,$phone,$address,$status,$id]);
+        if($passwordHash){
+            $stmt=$pdo->prepare('UPDATE TAI_KHOAN SET TenDangNhap=?,MatKhau=? WHERE MaTK=?');
+            $stmt->execute([$username,$passwordHash,$account['MaTK']]);
+        }else{
+            $stmt=$pdo->prepare('UPDATE TAI_KHOAN SET TenDangNhap=? WHERE MaTK=?');
+            $stmt->execute([$username,$account['MaTK']]);
+        }
+        $pdo->commit();
+        json_response(['success'=>true]);
+    }catch(Throwable $e){
+        if($pdo->inTransaction())$pdo->rollBack();
+        if($e instanceof PDOException&&$e->getCode()==='23000'){
+            json_response(['success'=>false,'message'=>'Tên đăng nhập hoặc số điện thoại đã tồn tại.'],422);
+        }
+        throw $e;
+    }
 }
 
 if($action==='promotions'){

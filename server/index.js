@@ -337,7 +337,7 @@ async function actionHandler(req,res){
     requireRole(user,['Quản lý','Quản trị']);
     const [items]=await pool.query(
       `SELECT nv.MaNV,nv.TenNV,nv.SDT,nv.DiaChi,nv.NgayVaoLam,nv.FK_MaTrangThaiNV,
-              tt.TenTrangThaiNV,nhom.TenNhom,tk.MaTK,tkt.TenDangNhap
+              tt.TenTrangThaiNV,nhom.TenNhom,tkt.MaTK,tkt.TenDangNhap
        FROM NHAN_VIEN nv
        JOIN TRANG_THAI_NV tt ON tt.MaTrangThaiNV=nv.FK_MaTrangThaiNV
        LEFT JOIN TAI_KHOAN tkt ON tkt.FK_MaNV=nv.MaNV
@@ -395,16 +395,45 @@ async function actionHandler(req,res){
     const name=text(input.name);
     const phone=text(input.phone);
     const address=text(input.address);
+    const username=text(input.username);
+    const password=String(input.password??'');
     const status=integer(input.status,1);
     if(!Number.isSafeInteger(id)||id<=0)throw new HttpError(422,'Nhân viên không hợp lệ.');
     if(name.length<2||name.length>100)throw new HttpError(422,'Họ tên nhân viên phải từ 2 đến 100 ký tự.');
     if(!/^0[35789][0-9]{8}$/.test(phone))throw new HttpError(422,'Số điện thoại di động Việt Nam không hợp lệ.');
     if(address.length>200)throw new HttpError(422,'Địa chỉ nhân viên không được quá 200 ký tự.');
+    if(!/^[a-zA-Z0-9_]{4,50}$/.test(username))throw new HttpError(422,'Tên đăng nhập phải từ 4 đến 50 ký tự, không dấu và không khoảng trắng.');
+    if(password&&(password.length<6||password.length>50||password.trim()!==password||/\s/.test(password)))throw new HttpError(422,'Mật khẩu phải từ 6 đến 50 ký tự, không khoảng trắng đầu/cuối và không chứa khoảng trắng.');
     if(![1,2,3,4].includes(status))throw new HttpError(422,'Trạng thái nhân viên không hợp lệ.');
-    const [duplicates]=await pool.execute('SELECT MaNV FROM NHAN_VIEN WHERE SDT=? AND MaNV<>?',[phone,id]);
-    if(duplicates.length)throw new HttpError(422,'Số điện thoại đã được sử dụng bởi nhân viên khác.');
-    await pool.execute('UPDATE NHAN_VIEN SET TenNV=?,SDT=?,DiaChi=?,FK_MaTrangThaiNV=? WHERE MaNV=?',[name,phone,address,status,id]);
-    return res.json({success:true});
+    const passwordHash=password?await bcrypt.hash(password,12):null;
+    try{
+      await transaction(async connection=>{
+        const [duplicates]=await connection.execute('SELECT MaNV FROM NHAN_VIEN WHERE SDT=? AND MaNV<>?',[phone,id]);
+        if(duplicates.length)throw new HttpError(422,'Số điện thoại đã được sử dụng bởi nhân viên khác.');
+        const [accounts]=await connection.execute('SELECT MaTK FROM TAI_KHOAN WHERE FK_MaNV=? FOR UPDATE',[id]);
+        const account=accounts[0];
+        if(!account)throw new HttpError(422,'Nhân viên chưa có tài khoản đăng nhập.');
+        const [usernameDuplicates]=await connection.execute(
+          'SELECT MaTK FROM TAI_KHOAN WHERE TenDangNhap=? AND MaTK<>?',
+          [username,account.MaTK]
+        );
+        if(usernameDuplicates.length)throw new HttpError(422,'Tên đăng nhập đã được sử dụng.');
+        await connection.execute(
+          'UPDATE NHAN_VIEN SET TenNV=?,SDT=?,DiaChi=?,FK_MaTrangThaiNV=? WHERE MaNV=?',
+          [name,phone,address,status,id]
+        );
+        if(passwordHash){
+          await connection.execute('UPDATE TAI_KHOAN SET TenDangNhap=?,MatKhau=? WHERE MaTK=?',[username,passwordHash,account.MaTK]);
+        }else{
+          await connection.execute('UPDATE TAI_KHOAN SET TenDangNhap=? WHERE MaTK=?',[username,account.MaTK]);
+        }
+      });
+      return res.json({success:true});
+    }catch(error){
+      if(error instanceof HttpError)throw error;
+      if(error.code==='ER_DUP_ENTRY')throw new HttpError(422,'Tên đăng nhập hoặc số điện thoại đã tồn tại.');
+      throw error;
+    }
   }
 
   if(action==='promotions'){
