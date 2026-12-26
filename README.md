@@ -19,9 +19,11 @@ Các lệnh `npm start`, `npm run db:schema`, và `npm run db:create-admin` ch�
 
 ## Cơ sở dữ liệu kiểm thử
 
-File [`database_test.sql`](./database_test.sql) là bản nhập độc lập gồm schema và dữ liệu mẫu: 75 sản phẩm, tài khoản theo quyền, khách hàng, nhập kho, khuyến mãi và hóa đơn. File tạo database riêng `bhx_pos_test`, không ghi đè database `bhx_pos`.
+File [`database_test_bundle.sql`](./database_test_bundle.sql) là gói kiểm thử một file, lấy dữ liệu từ catalog web và dữ liệu demo trong `assets/js/static-demo-data.js`: 75 sản phẩm, 10 khách hàng, 75 phiếu nhập mẫu để đối chiếu tồn kho, 335 hóa đơn và 1.007 dòng chi tiết trong 7 ngày. Các thay đổi của `migrate_product_promotions.sql` và `migrate_role_navigation_permissions.sql` đã được phản ánh trong gói này. File tạo database riêng `bhx_pos_test`, không xóa database hiện có; chỉ nhập một lần vào database kiểm thử trống, không nhập vào database thật `bhx_pos`.
 
-Trong phpMyAdmin, mở tab **Import**, chọn `database_test.sql` rồi nhấn **Import**. Chỉ nhập vào MySQL đang chạy và chỉ nhập lần đầu vào database kiểm thử còn trống. Tài khoản kiểm thử: `quantri`, `quanly`, `nhanvien`; mật khẩu chung `Bhx@123`. Không dùng các tài khoản mẫu cho môi trường thật.
+Trong phpMyAdmin, mở tab **Import**, chọn `database_test_bundle.sql` rồi nhấn **Import**. Tài khoản kiểm thử: `quantri`, `quanly`, `nhanvien`; mật khẩu chung `Bhx@123`. Không dùng các tài khoản mẫu cho môi trường thật.
+
+Các file SQL hiện chưa định nghĩa stored procedure, trigger hoặc view; gói kiểm thử này bao gồm schema, ràng buộc và dữ liệu mẫu để kiểm tra. Logic nghiệp vụ hiện được xử lý ở API.
 
 `database.sql` vẫn là schema khởi tạo database mới cho ứng dụng. Không dùng nó để ghi đè database đang chạy. Khi nâng cấp database cũ để dùng khuyến mãi theo từng sản phẩm, sao lưu database rồi chạy `migrate_product_promotions.sql`; các liên kết khuyến mãi-danh mục cũ được giữ lại nhưng ứng dụng không còn sử dụng. Mở sửa từng khuyến mãi sản phẩm trong giao diện và chọn lại sản phẩm cụ thể.
 
