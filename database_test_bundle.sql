@@ -317,6 +317,8 @@ INSERT INTO CHI_TIET_NHOM_CHUC_NANG (FK_MaNhom,FK_MaChucNang)
 SELECT 2,MaChucNang FROM CHUC_NANG WHERE MaChucNang=8;
 
 -- Synthetic HSD values for testing only; match each product to its receipt and are not supplier data.
+-- Warning boundary on 2026-12-26: MaSP 8/9 are expired, MaSP 73 expires in 7 days,
+-- and MaSP 74 expires in 8 days so it is outside the warning range.
 INSERT INTO SAN_PHAM
 (MaSP,TenSP,Barcode,FK_MaDanhMuc,FK_MaTrangThaiSP,GiaBan,DonViTinh,HinhAnh,SoLuongTon,NgayCapNhatTon,MucTonToiThieu,HanSuDung) VALUES
 (1,'Gạo ST25 5kg','8935000001001',1,1,145000,'túi',NULL,27,'2026-12-19 08:00:00',10,'2028-12-31'),
@@ -392,7 +394,7 @@ INSERT INTO SAN_PHAM
 (71,'K10 gói khăn giấy bỏ túi Pulppy 3 lớp 10 tờ','8935000002062',12,1,23000,'gói',NULL,40,'2026-12-19 08:00:00',10,'2029-12-31'),
 (72,'Vỉ 4 viên pin tiểu AAA Panasonic Alkaline LR03T/4BPKV (LR03T/4B-V)','8935000002063',13,1,63000,'vỉ',NULL,25,'2026-12-19 08:00:00',8,'2029-12-31'),
 (73,'Thịt đùi heo C.P','8935000002064',14,1,29400,'gói',NULL,20,'2026-12-19 08:00:00',8,'2027-01-02'),
-(74,'Ba chỉ bò Mỹ Hot pot An Gia Food gói 250g','8935000002065',14,1,125000,'gói',NULL,15,'2026-12-19 08:00:00',5,'2027-06-30'),
+(74,'Ba chỉ bò Mỹ Hot pot An Gia Food gói 250g','8935000002065',14,1,125000,'gói',NULL,15,'2026-12-19 08:00:00',5,'2027-01-03'),
 (75,'Cá basa phi lê đông lạnh','8935000002066',14,2,33750,'gói',NULL,12,'2026-12-19 08:00:00',5,'2027-03-31');
 
 -- Product images are embedded from assets/images and selected by the products' barcode.
@@ -651,7 +653,7 @@ INSERT INTO NHAP_HANG (NgayNhap,FK_MaNV,FK_MaSP,SoLuong,HanSuDung,GhiChu) VALUES
 ('2026-12-12 09:00:00',1,71,40,'2029-12-31','Web demo opening stock and sales fixture'),
 ('2026-12-12 09:00:00',1,72,25,'2029-12-31','Web demo opening stock and sales fixture'),
 ('2026-12-12 09:00:00',1,73,20,'2027-01-02','Web demo opening stock and sales fixture'),
-('2026-12-12 09:00:00',1,74,15,'2027-06-30','Web demo opening stock and sales fixture'),
+('2026-12-12 09:00:00',1,74,15,'2027-01-03','Web demo opening stock and sales fixture'),
 ('2026-12-12 09:00:00',1,75,12,'2027-03-31','Web demo opening stock and sales fixture');
 
 -- Full web demo invoice history.

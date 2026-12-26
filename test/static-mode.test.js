@@ -38,7 +38,7 @@ function createStaticApp(storage,staticData){
   };
   vm.createContext(context);
   vm.runInContext(`${appSource}
-    globalThis.__testHooks={staticApiFallback,login,cartTotals,normalizePromotion,drawCart,drawProducts,reportTable,getReportStatistics,loadRolePermissions,getVisibleNavItems,setReportState(value){reportState=value},setPromotions(items){promotions=items},setCart(items){cart=items}};
+    globalThis.__testHooks={staticApiFallback,login,cartTotals,normalizePromotion,drawCart,drawProducts,getExpiryWarning,reportTable,getReportStatistics,loadRolePermissions,getVisibleNavItems,setReportState(value){reportState=value},setPromotions(items){promotions=items},setCart(items){cart=items}};
     globalThis.renderNav=()=>{};
     globalThis.navigate=()=>{};
     globalThis.loadDatabaseData=()=>{};
@@ -206,17 +206,63 @@ test('static product fixtures expose expiry dates and reject expired items',asyn
   const app=createStaticApp(createStorage());
   const result=await app.hooks.staticApiFallback('products');
   assert.equal(result.items.length,75);
-  assert.equal(result.items.every(item=>item.HanSuDung),true);
+  assert.equal(result.items.every(item=>{
+    const expiry=String(item.HanSuDung||'');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(expiry))return false;
+    const date=new Date(`${expiry}T00:00:00Z`);
+    return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===expiry;
+  }),true);
 
-  await app.hooks.staticApiFallback('product_update',{id:1,expiry:'2000-01-01'});
   await assert.rejects(
     app.hooks.staticApiFallback('checkout',{
-      cart:[{id:1,name:'Gạo ST25 5kg',price:145000,qty:1}],
+      cart:[{id:8,name:'Bánh mì gối 350g',price:28000,qty:1}],
       customer_id:0,
       payment:1
     }),
     /đã quá hạn sử dụng/
   );
+});
+
+test('new products cannot use an expiry on or before today',async()=>{
+  const app=createStaticApp(createStorage());
+  const now=new Date();
+  const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  const yesterdayDate=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+  const yesterday=[yesterdayDate.getFullYear(),String(yesterdayDate.getMonth()+1).padStart(2,'0'),String(yesterdayDate.getDate()).padStart(2,'0')].join('-');
+  const tomorrowDate=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  const tomorrow=[tomorrowDate.getFullYear(),String(tomorrowDate.getMonth()+1).padStart(2,'0'),String(tomorrowDate.getDate()).padStart(2,'0')].join('-');
+  const product={
+    name:'Sản phẩm test hạn sử dụng',
+    barcode:'8935000099999',
+    category:1,
+    price:10000,
+    unit:'gói',
+    status:'Đang bán',
+    min_stock:0
+  };
+
+  await assert.rejects(
+    app.hooks.staticApiFallback('product_save',{...product,expiry:yesterday}),
+    /phải sau ngày hiện tại/
+  );
+  await assert.rejects(
+    app.hooks.staticApiFallback('product_save',{...product,expiry:today}),
+    /phải sau ngày hiện tại/
+  );
+  const saved=await app.hooks.staticApiFallback('product_save',{...product,expiry:tomorrow});
+  assert.equal(saved.success,true);
+});
+
+test('expiry warning uses the 7-day boundary',()=>{
+  const app=createStaticApp(createStorage());
+  const expired=app.hooks.getExpiryWarning('2026-12-26','2026-12-26');
+  const soon=app.hooks.getExpiryWarning('2027-01-02','2026-12-26');
+  const outside=app.hooks.getExpiryWarning('2027-01-03','2026-12-26');
+  assert.equal(expired.label,'Đã hết hạn');
+  assert.equal(expired.className,'red');
+  assert.equal(soon.label,'Sắp hết hạn');
+  assert.equal(soon.className,'orange');
+  assert.equal(outside,null);
 });
 
 test('checkout auto-applies the best eligible product and invoice promotions',async()=>{

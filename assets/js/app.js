@@ -49,7 +49,7 @@ const staticProductExpiries={
   61:'2028-12-31',62:'2028-12-31',63:'2028-12-31',64:'2028-12-31',
   65:'2028-12-31',66:'2028-12-31',67:'2028-12-31',68:'2028-12-31',
   69:'2028-12-31',70:'2029-12-31',71:'2029-12-31',72:'2029-12-31',
-  73:'2027-01-02',74:'2027-06-30',75:'2027-03-31'
+  73:'2027-01-02',74:'2027-01-03',75:'2027-03-31'
 };
 products.forEach(product=>{product.expiry=staticProductExpiries[product.id]||'';});
 let cart = [];
@@ -456,9 +456,12 @@ async function staticApiFallback(action,data={}){
     const name=String(data.name||'').trim();
     const barcode=String(data.barcode||'').trim();
     const status=String(data.status||'Đang bán');
+    const expiry=String(data.expiry||'');
     if(!['Đang bán','Ngừng bán'].includes(status))throw new Error('Trạng thái sản phẩm không hợp lệ.');
     if(name&&name.length>200)throw new Error('Tên sản phẩm không được quá 200 ký tự.');
     if(barcode&&!/^\d{13}$/.test(barcode))throw new Error('Mã vạch phải đúng 13 chữ số.');
+    if(expiry&&parseDateOnly(expiry)===null)throw new Error('Hạn sử dụng không hợp lệ.');
+    if(expiry&&expiry<=getLocalDateString())throw new Error('Hạn sử dụng phải sau ngày hiện tại.');
     if(action==='product_update'||id>0){
       const product=products.find(item=>item.id===id);
       if(!product)throw new Error('Không tìm thấy sản phẩm.');
@@ -468,7 +471,7 @@ async function staticApiFallback(action,data={}){
       if(data.price!==undefined)product.price=Number(data.price);
       if(data.unit!==undefined)product.unit=String(data.unit);
       if(data.min_stock!==undefined)product.min=Number(data.min_stock);
-      if(data.expiry!==undefined)product.expiry=String(data.expiry||'');
+      if(data.expiry!==undefined)product.expiry=expiry;
       product.status=status;
     }else{
       const categoryName=categories[Math.max(0,Number(data.category)-1)]||categories[0];
@@ -476,7 +479,7 @@ async function staticApiFallback(action,data={}){
         id:Math.max(0,...products.map(item=>item.id))+1,
         name,barcode,category:categoryName,price:Number(data.price||0),
         stock:Number(data.stock||0),min:Number(data.min_stock||0),
-        unit:String(data.unit||''),status,image:'',expiry:String(data.expiry||'')
+        unit:String(data.unit||''),status,image:'',expiry
       });
     }
     localStorage.setItem('bhxStaticProducts',JSON.stringify(products));
@@ -951,6 +954,29 @@ function normalizePromotion(p){
 function getLocalDateString(date=new Date()){
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
 }
+const EXPIRY_WARNING_DAYS=7;
+function parseDateOnly(value){
+  const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||''));
+  if(!match)return null;
+  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+  const timestamp=Date.UTC(year,month-1,day);
+  const date=new Date(timestamp);
+  if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)return null;
+  return timestamp;
+}
+function getExpiryWarning(expiry,today=getLocalDateString()){
+  const expiryTimestamp=parseDateOnly(expiry),todayTimestamp=parseDateOnly(today);
+  if(expiryTimestamp===null||todayTimestamp===null)return null;
+  const days=Math.round((expiryTimestamp-todayTimestamp)/86400000);
+  if(days<=0)return {label:'Đã hết hạn',className:'red',days};
+  if(days<=EXPIRY_WARNING_DAYS)return {label:'Sắp hết hạn',className:'orange',days};
+  return null;
+}
+function formatDateOnly(value){
+  const date=String(value||'').slice(0,10);
+  const parts=date.split('-');
+  return parts.length===3?`${parts[2]}/${parts[1]}/${parts[0]}`:date;
+}
 function isPromotionActive(promo,date){
   return (!promo.from||date>=promo.from)&&(!promo.to||date<=promo.to);
 }
@@ -1243,8 +1269,12 @@ function setupTableSearch(){
 function renderProducts(){
   document.getElementById('pageContent').innerHTML=`
     ${tableToolbar('Tìm theo tên hoặc mã vạch')}
-    <div class="table-wrap"><table class="product-table"><thead><tr><th>Mã vạch</th><th>Tên sản phẩm</th><th>Danh mục</th><th>Đơn giá</th><th>Tồn kho</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-    ${products.map(p=>`<tr><td>${p.barcode}</td><td><strong>${esc(p.name)}</strong></td><td>${p.category}</td><td>${formatMoney(p.price)}</td><td>${p.stock<=p.min?`<span class="tag orange">Sắp hết · ${p.stock}</span>`:p.stock}</td><td><span class="tag ${p.status==='Đang bán'?'green':''}">${p.status}</span></td><td><div class="table-actions"><button onclick="openProductModal(${p.id})">Sửa</button><button onclick="openReceiptModal(${p.id})">Nhập hàng</button></div></td></tr>`).join('')}
+    <div class="table-wrap"><table class="product-table"><thead><tr><th>Mã vạch</th><th>Tên sản phẩm</th><th>Danh mục</th><th>Đơn giá</th><th>Tồn kho</th><th>Trạng thái</th><th>Hạn sử dụng</th><th></th></tr></thead><tbody>
+    ${products.map(p=>{
+      const expiry=p.expiry||p.HanSuDung||'';
+      const warning=getExpiryWarning(expiry);
+      return `<tr><td>${p.barcode}</td><td><strong>${esc(p.name)}</strong></td><td>${p.category}</td><td>${formatMoney(p.price)}</td><td>${p.stock<=p.min?`<span class="tag orange">Sắp hết · ${p.stock}</span>`:p.stock}</td><td><span class="tag ${p.status==='Đang bán'?'green':''}">${p.status}</span></td><td>${expiry?`${formatDateOnly(expiry)}${warning?` <span class="tag ${warning.className}">${warning.label}</span>`:''}`:'—'}</td><td><div class="table-actions"><button onclick="openProductModal(${p.id})">Sửa</button><button onclick="openReceiptModal(${p.id})">Nhập hàng</button></div></td></tr>`;
+    }).join('')}
     </tbody></table></div>
     <button class="primary-button" style="margin-top:14px" onclick="openProductModal()">Thêm sản phẩm</button>`;
   setupTableSearch();
@@ -1279,6 +1309,7 @@ function openProductModal(id){
       const minStock=Number(document.getElementById('mpMinStock').value);
       const expiry=document.getElementById('mpExpiry').value;
       if(!Number.isInteger(minStock)||minStock<0||minStock>99999){toast('Mức tồn tối thiểu phải là số nguyên từ 0 đến 99.999.',true);return false}
+      if(expiry&&expiry<=getLocalDateString()){toast('Hạn sử dụng phải sau ngày hiện tại.',true);return false}
       if(id){
         p.name=name;p.barcode=barcode;p.category=document.getElementById('mpCategory').value;p.price=price;
         p.unit=document.getElementById('mpUnit').value.trim();p.status=document.getElementById('mpStatus').value;p.min=minStock;p.expiry=expiry;
