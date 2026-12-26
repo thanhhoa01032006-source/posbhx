@@ -27,9 +27,9 @@ Chế độ GitHub Pages chỉ lưu dữ liệu demo trong trình duyệt, khôn
 
 ## Cơ sở dữ liệu kiểm thử
 
-File [`database_test_bundle.sql`](./database_test_bundle.sql) là gói kiểm thử một file, lấy catalog từ web và dữ liệu giao dịch trong `assets/js/static-demo-data.js`: 75 sản phẩm (74 đang bán và 1 ngừng bán), 10 khách hàng, 75 phiếu nhập fixture để đối chiếu tồn kho, 335 hóa đơn đã thanh toán cùng 1 hóa đơn đã hủy để kiểm thử báo cáo, tổng cộng 1.008 dòng chi tiết. Bộ dữ liệu bao phủ đủ bốn trạng thái nhân viên và có dữ liệu điểm để kiểm tra xét hạng theo quý. Các thay đổi của `migrate_product_promotions.sql`, `migrate_role_navigation_permissions.sql` và lịch xét hạng thành viên đã được phản ánh trong gói này. File tạo database riêng `bhx_pos_test`, không xóa database hiện có; chỉ nhập một lần vào database kiểm thử trống, không nhập vào database thật `bhx_pos`.
+File [`database_test_bundle.sql`](./database_test_bundle.sql) là gói kiểm thử một file, lấy catalog từ web và dữ liệu giao dịch trong `assets/js/static-demo-data.js`: 75 sản phẩm (74 đang bán và 1 ngừng bán), có ảnh nhúng từ `assets/images` theo mã vạch; 10 khách hàng, 75 phiếu nhập fixture để đối chiếu tồn kho, 335 hóa đơn đã thanh toán cùng 1 hóa đơn đã hủy để kiểm thử báo cáo, tổng cộng 1.008 dòng chi tiết. Bộ dữ liệu bao phủ đủ bốn trạng thái nhân viên và có dữ liệu điểm để kiểm tra xét hạng theo quý. Các thay đổi của `migrate_product_promotions.sql`, `migrate_role_navigation_permissions.sql` và lịch xét hạng thành viên đã được phản ánh trong gói này. File tạo database riêng `bhx_pos_test`, không xóa database hiện có; chỉ nhập một lần vào database kiểm thử trống, không nhập vào database thật `bhx_pos`.
 
-Trong phpMyAdmin, mở tab **Import**, chọn `database_test_bundle.sql` rồi nhấn **Import**. Tài khoản kiểm thử: `quantri`, `quanly`, `nhanvien`, `thuviec`, `tamnghi`, `nghiviec`; mật khẩu chung `Bhx@123`. Tài khoản thử việc có thể đăng nhập; tài khoản tạm nghỉ và nghỉ việc bị từ chối đăng nhập. Không dùng các tài khoản mẫu cho môi trường thật.
+Ảnh được nhúng dưới dạng Base64 trong SQL nên file lớn hơn 10 MB; nếu phpMyAdmin từ chối tải lên do giới hạn kích thước, tăng `upload_max_filesize`/`post_max_size` của PHP hoặc nhập bằng MySQL CLI. Tài khoản kiểm thử: `quantri`, `quanly`, `nhanvien`, `thuviec`, `tamnghi`, `nghiviec`; mật khẩu chung `Bhx@123`. Tài khoản thử việc có thể đăng nhập; tài khoản tạm nghỉ và nghỉ việc bị từ chối đăng nhập. Không dùng các tài khoản mẫu cho môi trường thật.
 
 ### Ràng buộc và ca kiểm thử
 
@@ -49,6 +49,8 @@ Schema đặt `NOT NULL`, `UNIQUE`, khóa ngoại và `CHECK` để chặn dữ 
 | Hóa đơn/chi tiết | Số lượng >0; tiền giảm nằm trong tiền hàng; thành tiền = số lượng × đơn giá − giảm; tổng thanh toán = tổng tiền hàng − giảm hóa đơn | `CHECK`, khóa ngoại, khóa chính ghép |
 
 Ca âm tiêu biểu để chạy: số điện thoại `0412345678`, số điện thoại trùng trong cùng bảng, tên đăng nhập `nv-01` hoặc trùng khác hoa/thường, mật khẩu ngắn hơn 6 ký tự/có khoảng trắng, trạng thái nhân viên ngoài 1–4, mã vạch không đủ 13 số, tồn kho âm, phần trăm giảm bằng 0 hoặc 101, ngày kết thúc trước ngày bắt đầu, khuyến mãi hóa đơn có ngưỡng 0, và hóa đơn có tổng tiền không khớp chi tiết. Các giá trị này phải bị API hoặc ràng buộc SQL tương ứng từ chối.
+
+`SAN_PHAM.HanSuDung` và `NHAP_HANG.HanSuDung` được phép `NULL` vì biểu mẫu không bắt buộc và dữ liệu nguồn không cung cấp ngày hết hạn cụ thể; không tự đặt ngày giả cho fixture. Ảnh có dữ liệu thật đều được nhúng vào `SAN_PHAM.HinhAnh` kèm MIME type hợp lệ.
 
 Để kiểm tra báo cáo, chạy các truy vấn chỉ đọc dưới đây sau khi import. Hệ thống **không tạo bảng báo cáo**: API truy vấn trực tiếp `HOA_DON`, trả dữ liệu tổng quan, theo phương thức thanh toán và theo ngày cho thẻ số liệu/biểu đồ trên giao diện. Chỉ hóa đơn có trạng thái `1` (Đã thanh toán) được tính; hóa đơn `392` trạng thái `2` là dữ liệu kiểm thử để xác nhận bị loại khỏi báo cáo.
 
