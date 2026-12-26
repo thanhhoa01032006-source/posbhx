@@ -260,7 +260,7 @@ test('existing expired products can be stopped without changing expiry',async()=
   const yesterday=[yesterdayDate.getFullYear(),String(yesterdayDate.getMonth()+1).padStart(2,'0'),String(yesterdayDate.getDate()).padStart(2,'0')].join('-');
   const updated=await app.hooks.staticApiFallback('product_update',{
     id:8,
-    status:'Ngừng bán',
+    status:2,
     expiry:yesterday
   });
   const product=(await app.hooks.staticApiFallback('products')).items.find(item=>item.MaSP===8);

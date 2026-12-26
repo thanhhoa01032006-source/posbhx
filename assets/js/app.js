@@ -455,7 +455,8 @@ async function staticApiFallback(action,data={}){
     const id=Number(data.id||0);
     const name=String(data.name||'').trim();
     const barcode=String(data.barcode||'').trim();
-    const status=String(data.status||'Đang bán');
+    const rawStatus=String(data.status||'Đang bán');
+    const status=rawStatus==='1'?'Đang bán':rawStatus==='2'?'Ngừng bán':rawStatus;
     const expiry=String(data.expiry||'');
     if(!['Đang bán','Ngừng bán'].includes(status))throw new Error('Trạng thái sản phẩm không hợp lệ.');
     if(name&&name.length>200)throw new Error('Tên sản phẩm không được quá 200 ký tự.');
