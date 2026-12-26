@@ -38,7 +38,7 @@ function createStaticApp(storage,staticData){
   };
   vm.createContext(context);
   vm.runInContext(`${appSource}
-    globalThis.__testHooks={staticApiFallback,login,cartTotals,normalizePromotion,drawCart,reportTable,getReportStatistics,loadRolePermissions,getVisibleNavItems,setReportState(value){reportState=value},setPromotions(items){promotions=items},setCart(items){cart=items}};
+    globalThis.__testHooks={staticApiFallback,login,cartTotals,normalizePromotion,drawCart,drawProducts,reportTable,getReportStatistics,loadRolePermissions,getVisibleNavItems,setReportState(value){reportState=value},setPromotions(items){promotions=items},setCart(items){cart=items}};
     globalThis.renderNav=()=>{};
     globalThis.navigate=()=>{};
     globalThis.loadDatabaseData=()=>{};
@@ -183,6 +183,23 @@ test('static checkout accumulates points but leaves customer tier unchanged',asy
   assert.equal(result.points,2900);
   assert.equal(customer.DiemTichLuy,11100);
   assert.equal(customer.TenHang,'Chưa có hạng');
+});
+
+test('static checkout rejects a product changed to stopped status',async()=>{
+  const storage=createStorage();
+  const app=createStaticApp(storage);
+  await app.hooks.staticApiFallback('product_update',{
+    id:1,status:'Ngừng bán'
+  });
+
+  await assert.rejects(
+    app.hooks.staticApiFallback('checkout',{
+      cart:[{id:1,name:'Gạo ST25 5kg',price:145000,qty:1}],
+      customer_id:0,
+      payment:1
+    }),
+    /đang ngừng bán/
+  );
 });
 
 test('checkout auto-applies the best eligible product and invoice promotions',async()=>{

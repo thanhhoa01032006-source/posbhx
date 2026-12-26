@@ -429,6 +429,37 @@ async function staticApiFallback(action,data={}){
       DonViTinh:p.unit,HinhAnh:p.image||staticProductImage(p.id),SoLuongTon:Number(savedStock[p.id]??p.stock),MucTonToiThieu:p.min,HanSuDung:savedExpiry[p.id]||p.expiry||null
     }))};
   }
+  if(action==='product_save'||action==='product_update'){
+    const id=Number(data.id||0);
+    const name=String(data.name||'').trim();
+    const barcode=String(data.barcode||'').trim();
+    const status=String(data.status||'Đang bán');
+    if(!['Đang bán','Ngừng bán'].includes(status))throw new Error('Trạng thái sản phẩm không hợp lệ.');
+    if(name&&name.length>200)throw new Error('Tên sản phẩm không được quá 200 ký tự.');
+    if(barcode&&!/^\d{13}$/.test(barcode))throw new Error('Mã vạch phải đúng 13 chữ số.');
+    if(action==='product_update'||id>0){
+      const product=products.find(item=>item.id===id);
+      if(!product)throw new Error('Không tìm thấy sản phẩm.');
+      if(name)product.name=name;
+      if(barcode)product.barcode=barcode;
+      if(data.category!==undefined)product.category=categories[Math.max(0,Number(data.category)-1)]||product.category;
+      if(data.price!==undefined)product.price=Number(data.price);
+      if(data.unit!==undefined)product.unit=String(data.unit);
+      if(data.min_stock!==undefined)product.min=Number(data.min_stock);
+      if(data.expiry!==undefined)product.expiry=String(data.expiry||'');
+      product.status=status;
+    }else{
+      const categoryName=categories[Math.max(0,Number(data.category)-1)]||categories[0];
+      products.push({
+        id:Math.max(0,...products.map(item=>item.id))+1,
+        name,barcode,category:categoryName,price:Number(data.price||0),
+        stock:Number(data.stock||0),min:Number(data.min_stock||0),
+        unit:String(data.unit||''),status,image:'',expiry:String(data.expiry||'')
+      });
+    }
+    localStorage.setItem('bhxStaticProducts',JSON.stringify(products));
+    return {success:true,id:id||Math.max(...products.map(item=>item.id))};
+  }
   if(action==='categories'){
     return {success:true,items:categories.map((name,i)=>({MaDanhMuc:i+1,TenDanhMuc:name}))};
   }
@@ -633,6 +664,7 @@ async function staticApiFallback(action,data={}){
     for(const line of cartItems){
       const p=products.find(item=>item.id===Number(line.id));
       if(!p)throw new Error('Sản phẩm không tồn tại.');
+      if(p.status==='Ngừng bán')throw new Error('Sản phẩm đang ngừng bán.');
       if(Number(line.qty||0)>p.stock)throw new Error('Số lượng mua vượt tồn kho.');
     }
     const invoiceDate=getLocalDateString();
@@ -855,16 +887,19 @@ function drawProducts(q=''){
   const term=q.trim().toLowerCase();
   const list=products.filter(p=>p.name.toLowerCase().includes(term)||p.barcode.includes(term));
   document.getElementById('productGrid').innerHTML=list.length?list.map(p=>`
-    <article class="product-card ${p.stock<=0?'out':''}" data-id="${p.id}">
+   <article class="product-card ${p.stock<=0||p.status==='Ngừng bán'?'out':''} ${p.status==='Ngừng bán'?'disabled-product':''}" data-id="${p.id}" aria-disabled="${p.status==='Ngừng bán'||p.stock<=0?'true':'false'}">
       ${getProductImage(p)?`<img class="product-image" src="${getProductImage(p)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="product-icon">${esc(p.name.charAt(0))}</div>`}<h3>${esc(p.name)}</h3>
       <div class="price">${formatMoney(p.price)}</div>
-      <div class="stock">${p.stock>0?'Tồn: '+p.stock+' '+p.unit:'Hết hàng'} ${p.stock<=p.min&&p.stock>0?'· Sắp hết':''}</div>
+     <div class="stock">${p.status==='Ngừng bán'?'Ngừng bán':p.stock>0?'Tồn: '+p.stock+' '+p.unit:'Hết hàng'} ${p.status==='Đang bán'&&p.stock<=p.min&&p.stock>0?'· Sắp hết':''}</div>
     </article>`).join(''):`<div class="empty-state">Không tìm thấy sản phẩm</div>`;
-  document.querySelectorAll('.product-card').forEach(el=>el.addEventListener('click',()=>addToCart(Number(el.dataset.id))));
+ document.querySelectorAll('.product-card').forEach(el=>{
+   if(el.getAttribute('aria-disabled')==='true')return;
+   el.addEventListener('click',()=>addToCart(Number(el.dataset.id)));
+ });
 }
 function addToCart(id){
   const p=products.find(x=>x.id===id);
-  if(!p||p.stock<=0){toast('Sản phẩm không đủ điều kiện để bán.',true);return}
+ if(!p||p.status==='Ngừng bán'||p.stock<=0){toast(p?.status==='Ngừng bán'?'Sản phẩm đang ngừng bán.':'Sản phẩm không đủ điều kiện để bán.',true);return}
   const line=cart.find(x=>x.id===id);
   if(line){if(line.qty>=p.stock){toast('Số lượng mua không được vượt tồn kho.',true);return}line.qty++}else cart.push({...p,qty:1});
   drawCart();
