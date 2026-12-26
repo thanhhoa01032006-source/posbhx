@@ -50,7 +50,9 @@ Schema đặt `NOT NULL`, `UNIQUE`, khóa ngoại và `CHECK` để chặn dữ 
 
 Ca âm tiêu biểu để chạy: số điện thoại `0412345678`, số điện thoại trùng trong cùng bảng, tên đăng nhập `nv-01` hoặc trùng khác hoa/thường, mật khẩu ngắn hơn 6 ký tự/có khoảng trắng, trạng thái nhân viên ngoài 1–4, mã vạch không đủ 13 số, tồn kho âm, phần trăm giảm bằng 0 hoặc 101, ngày kết thúc trước ngày bắt đầu, khuyến mãi hóa đơn có ngưỡng 0, và hóa đơn có tổng tiền không khớp chi tiết. Các giá trị này phải bị API hoặc ràng buộc SQL tương ứng từ chối.
 
-`SAN_PHAM.HanSuDung` và `NHAP_HANG.HanSuDung` được phép `NULL` vì biểu mẫu không bắt buộc và dữ liệu nguồn không cung cấp ngày hết hạn cụ thể; không tự đặt ngày giả cho fixture. Ảnh có dữ liệu thật đều được nhúng vào `SAN_PHAM.HinhAnh` kèm MIME type hợp lệ.
+`SAN_PHAM.HanSuDung` và `NHAP_HANG.HanSuDung` được phép `NULL` vì biểu mẫu không bắt buộc; dữ liệu nguồn không cung cấp ngày hết hạn cụ thể. Ảnh có dữ liệu thật đều được nhúng vào `SAN_PHAM.HinhAnh` kèm MIME type hợp lệ.
+
+Trong bundle kiểm thử, 75 sản phẩm và 75 phiếu nhập có ngày HSD giả lập khớp nhau để hiển thị/kiểm thử giao diện. Đây không phải hạn thật từ nhà cung cấp; sản phẩm 8 và 9 có ngày HSD 25/12 và 24/12/2026 để thử chặn hàng hết hạn tại thời điểm test 26/12/2026. Không dùng các ngày này cho dữ liệu thật.
 
 Để kiểm tra báo cáo, chạy các truy vấn chỉ đọc dưới đây sau khi import. Hệ thống **không tạo bảng báo cáo**: API truy vấn trực tiếp `HOA_DON`, trả dữ liệu tổng quan, theo phương thức thanh toán và theo ngày cho thẻ số liệu/biểu đồ trên giao diện. Chỉ hóa đơn có trạng thái `1` (Đã thanh toán) được tính; hóa đơn `392` trạng thái `2` là dữ liệu kiểm thử để xác nhận bị loại khỏi báo cáo.
 

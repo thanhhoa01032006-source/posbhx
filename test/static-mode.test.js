@@ -202,6 +202,23 @@ test('static checkout rejects a product changed to stopped status',async()=>{
   );
 });
 
+test('static product fixtures expose expiry dates and reject expired items',async()=>{
+  const app=createStaticApp(createStorage());
+  const result=await app.hooks.staticApiFallback('products');
+  assert.equal(result.items.length,75);
+  assert.equal(result.items.every(item=>item.HanSuDung),true);
+
+  await app.hooks.staticApiFallback('product_update',{id:1,expiry:'2000-01-01'});
+  await assert.rejects(
+    app.hooks.staticApiFallback('checkout',{
+      cart:[{id:1,name:'Gạo ST25 5kg',price:145000,qty:1}],
+      customer_id:0,
+      payment:1
+    }),
+    /đã quá hạn sử dụng/
+  );
+});
+
 test('checkout auto-applies the best eligible product and invoice promotions',async()=>{
   const storage=createStorage();
   const app=createStaticApp(storage);
