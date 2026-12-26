@@ -20,7 +20,12 @@ async function main(){
   prompt.close();
   if(answer!=='YES')throw new Error('Schema setup cancelled.');
 
-  for(const statement of statements)await pool.query(statement);
+  const connection=await pool.getConnection();
+  try{
+    for(const statement of statements)await connection.query(statement);
+  }finally{
+    connection.release();
+  }
   console.log(`Created ${statements.length} schema and seed statements in ${database}.`);
 }
 

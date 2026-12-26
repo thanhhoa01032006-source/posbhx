@@ -114,7 +114,6 @@ function syncStaticCustomersFromInvoices(){
       staticCustomers.push(existing);
     }
     existing.DiemTichLuy=customer.points;
-    existing.TenHang=customer.points>=30000?'Vàng':customer.points>=10000?'Bạc':'Chưa có hạng';
   });
   localStorage.setItem('bhxStaticCustomers',JSON.stringify(staticCustomers));
 }
@@ -652,7 +651,7 @@ async function staticApiFallback(action,data={}){
     localStorage.setItem('bhxStaticInvoiceCount',String(Number(localStorage.getItem('bhxStaticInvoiceCount')||0)+1));
     const customerId=Number(data.customer_id||0);
     const customer=staticCustomers.find(c=>c.MaKH===customerId);
-    if(customer){customer.DiemTichLuy+=points;customer.TenHang=customer.DiemTichLuy>=30000?'Vàng':customer.DiemTichLuy>=10000?'Bạc':'Chưa có hạng';}
+    if(customer)customer.DiemTichLuy+=points;
     localStorage.setItem('bhxStaticCustomers',JSON.stringify(staticCustomers));
     const paymentName=data.payment==1?'Tiền mặt':data.payment==2?'Ví điện tử':'Thẻ ngân hàng';
     const localInvoices=JSON.parse(localStorage.getItem('bhxStaticInvoices')||'[]');

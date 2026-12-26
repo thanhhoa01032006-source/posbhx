@@ -106,12 +106,6 @@ try{
         }
     }
 
-    $tierUpdate=$pdo->prepare('UPDATE KHACH_HANG SET FK_MaHang=? WHERE MaKH=?');
-    foreach($pdo->query('SELECT MaKH,DiemTichLuy FROM KHACH_HANG')->fetchAll() as $customer){
-        $points=(int)$customer['DiemTichLuy'];
-        $tier=$points>=30000?3:($points>=10000?2:1);
-        $tierUpdate->execute([$tier,(int)$customer['MaKH']]);
-    }
     $pdo->commit();
 }catch(Throwable $e){
     if($pdo->inTransaction())$pdo->rollBack();

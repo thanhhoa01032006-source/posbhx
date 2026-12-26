@@ -154,6 +154,37 @@ test('static reports return daily revenue for the selected date range',async()=>
   assert.match(html,/report-payment-bar wallet/);
 });
 
+test('static invoice loading adds points without recalculating customer tiers',async()=>{
+  const app=createStaticApp(createStorage(),{
+    invoices:{
+      '2026-12-19':[
+        {TenKH:'Nguyễn Thị Lan',SDT:'0901234567',DiemTichLuy:20000}
+      ]
+    }
+  });
+  const customers=(await app.hooks.staticApiFallback('customers')).items;
+  const customer=customers.find(item=>item.MaKH===1);
+
+  assert.equal(customer.DiemTichLuy,20000);
+  assert.equal(customer.TenHang,'Bạc');
+});
+
+test('static checkout accumulates points but leaves customer tier unchanged',async()=>{
+  const storage=createStorage();
+  const app=createStaticApp(storage);
+  const result=await app.hooks.staticApiFallback('checkout',{
+    cart:[{id:1,name:'Gạo ST25 5kg',price:145000,qty:2}],
+    customer_id:2,
+    payment:1
+  });
+  const customer=JSON.parse(storage.getItem('bhxStaticCustomers')).find(item=>item.MaKH===2);
+
+  assert.equal(result.success,true);
+  assert.equal(result.points,2900);
+  assert.equal(customer.DiemTichLuy,11100);
+  assert.equal(customer.TenHang,'Chưa có hạng');
+});
+
 test('checkout auto-applies the best eligible product and invoice promotions',async()=>{
   const storage=createStorage();
   const app=createStaticApp(storage);

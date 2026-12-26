@@ -2,11 +2,12 @@
 -- Includes schema, website catalog, role data, and 7 days of demo sales.
 -- Imports into bhx_pos_test only; import once into an empty test database.
 -- Does not DROP existing databases or tables.
--- Current project SQL files do not define stored procedures, triggers, or views.
+-- Includes a stored procedure and quarterly event for customer membership tiers.
 
 CREATE DATABASE IF NOT EXISTS bhx_pos_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE bhx_pos_test;
 SET NAMES utf8mb4;
+SET time_zone = '+07:00';
 
 CREATE TABLE DON_VI (
   MaDonVi INT PRIMARY KEY,
@@ -183,6 +184,22 @@ CREATE TABLE KHACH_HANG (
   CONSTRAINT CK_KHACH_HANG_SDT CHECK (SDT REGEXP '^0[35789][0-9]{8}$'),
   FOREIGN KEY (FK_MaHang) REFERENCES HANG_THANH_VIEN(MaHang)
 ) ENGINE=InnoDB;
+
+CREATE PROCEDURE sp_xet_hang_thanh_vien()
+UPDATE KHACH_HANG kh
+SET FK_MaHang=(
+  SELECT hang.MaHang
+  FROM HANG_THANH_VIEN hang
+  WHERE hang.DiemToiThieu<=kh.DiemTichLuy
+  ORDER BY hang.DiemToiThieu DESC
+  LIMIT 1
+);
+
+CREATE EVENT IF NOT EXISTS ev_xet_hang_thanh_vien_quy
+ON SCHEDULE EVERY 1 QUARTER
+STARTS '2027-01-01 00:00:00'
+ON COMPLETION PRESERVE ENABLE
+DO CALL sp_xet_hang_thanh_vien();
 
 CREATE TABLE PHUONG_THUC_THANH_TOAN (
   MaPhuongThuc INT PRIMARY KEY,
@@ -468,18 +485,18 @@ INSERT INTO KHUYEN_MAI (MaKM,TenKM,FK_MaLoaiKM,PhanTramGiam,GiaTriDonToiThieu,Ng
 (3,'Giảm giá Coca-Cola lon 330ml',2,10,NULL,'2026-12-01','2026-12-31');
 INSERT INTO CHI_TIET_KM_SAN_PHAM (FK_MaKM,FK_MaSP) VALUES (1,2),(3,7);
 
--- Customer balances equal accumulated loyalty points from the web demo invoices.
+-- Q4 sales have added these points; tier evaluation takes effect on 2027-01-01.
 INSERT INTO KHACH_HANG (MaKH,TenKH,SDT,DiemTichLuy,FK_MaHang) VALUES
-(1,'Nguyễn Thị Lan','0901234567',45596,3),
-(2,'Trần Văn Hùng','0912345678',58729,3),
-(3,'Lê Minh Châu','0923456789',36422,3),
-(4,'Phạm Thu Hà','0934567890',45276,3),
-(5,'Võ Quốc Bảo','0945678901',66492,3),
-(6,'Hoàng Ngọc Anh','0956789012',56887,3),
-(7,'Đỗ Thành Nam','0967890123',67952,3),
-(8,'Ngô Thảo Vy','0978901234',39614,3),
-(9,'Bùi Đức Long','0989012345',56222,3),
-(10,'Mai Khánh Linh','0990123456',64527,3);
+(1,'Nguyễn Thị Lan','0901234567',45596,1),
+(2,'Trần Văn Hùng','0912345678',58729,1),
+(3,'Lê Minh Châu','0923456789',36422,1),
+(4,'Phạm Thu Hà','0934567890',45276,1),
+(5,'Võ Quốc Bảo','0945678901',66492,1),
+(6,'Hoàng Ngọc Anh','0956789012',56887,1),
+(7,'Đỗ Thành Nam','0967890123',67952,1),
+(8,'Ngô Thảo Vy','0978901234',39614,1),
+(9,'Bùi Đức Long','0989012345',56222,1),
+(10,'Mai Khánh Linh','0990123456',64527,1);
 
 -- Seed receipts equal sold quantity plus final website stock, so stock can be reconciled to the invoices.
 INSERT INTO NHAP_HANG (NgayNhap,FK_MaNV,FK_MaSP,SoLuong,HanSuDung,GhiChu) VALUES

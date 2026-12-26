@@ -17,9 +17,17 @@ Thư mục `server/` vẫn chứa API Node.js và yêu cầu MySQL. GitHub Pages
 
 Các lệnh `npm start`, `npm run db:schema`, và `npm run db:create-admin` chỉ dành cho máy chủ/API Node.js có cấu hình MySQL, không cần dùng để chạy GitHub Pages.
 
+### Xét hạng thành viên theo quý
+
+Sau mỗi thanh toán, hệ thống chỉ cộng điểm vào `KHACH_HANG.DiemTichLuy`, không cập nhật `FK_MaHang`. Thủ tục `sp_xet_hang_thanh_vien` được MySQL Event Scheduler gọi tự động lúc 00:00 ngày đầu quý (bắt đầu từ 01/01/2027, múi giờ `+07:00`), dựa trên tổng điểm hiện có; hạng đó có hiệu lực từ đầu quý mới. Ngưỡng hiện tại: Chưa có hạng 0, Bạc 10.000, Vàng 30.000 điểm.
+
+Để bật lịch trên MySQL, quản trị viên chạy `SET GLOBAL event_scheduler = ON;` và cấu hình `event_scheduler=ON` trong `my.ini` để duy trì sau khi khởi động lại. Tài khoản import cần quyền tạo procedure và event. Trong bộ test, cả 10 khách hàng bắt đầu ở hạng 1 dù đã có trên 30.000 điểm. Thanh toán thêm cho một khách hàng để kiểm tra điểm tăng nhưng hạng vẫn là 1; sau đó chỉ trong `bhx_pos_test`, chạy `CALL sp_xet_hang_thanh_vien();` để xác nhận hạng được xét thành 3. Không gọi thủ tục thủ công trên dữ liệu thật ngoài kỳ xét hạng.
+
+Chế độ GitHub Pages chỉ lưu dữ liệu demo trong trình duyệt, không chạy MySQL Event Scheduler; muốn tự động xét hạng cần chạy API với MySQL.
+
 ## Cơ sở dữ liệu kiểm thử
 
-File [`database_test_bundle.sql`](./database_test_bundle.sql) là gói kiểm thử một file, lấy catalog từ web và dữ liệu giao dịch trong `assets/js/static-demo-data.js`: 75 sản phẩm, 10 khách hàng, 75 phiếu nhập fixture để đối chiếu tồn kho, 335 hóa đơn đã thanh toán cùng 1 hóa đơn đã hủy để kiểm thử báo cáo, tổng cộng 1.008 dòng chi tiết. Bộ dữ liệu bao phủ đủ bốn trạng thái nhân viên. Các thay đổi của `migrate_product_promotions.sql` và `migrate_role_navigation_permissions.sql` đã được phản ánh trong gói này. File tạo database riêng `bhx_pos_test`, không xóa database hiện có; chỉ nhập một lần vào database kiểm thử trống, không nhập vào database thật `bhx_pos`.
+File [`database_test_bundle.sql`](./database_test_bundle.sql) là gói kiểm thử một file, lấy catalog từ web và dữ liệu giao dịch trong `assets/js/static-demo-data.js`: 75 sản phẩm, 10 khách hàng, 75 phiếu nhập fixture để đối chiếu tồn kho, 335 hóa đơn đã thanh toán cùng 1 hóa đơn đã hủy để kiểm thử báo cáo, tổng cộng 1.008 dòng chi tiết. Bộ dữ liệu bao phủ đủ bốn trạng thái nhân viên và có dữ liệu điểm để kiểm tra xét hạng theo quý. Các thay đổi của `migrate_product_promotions.sql`, `migrate_role_navigation_permissions.sql` và lịch xét hạng thành viên đã được phản ánh trong gói này. File tạo database riêng `bhx_pos_test`, không xóa database hiện có; chỉ nhập một lần vào database kiểm thử trống, không nhập vào database thật `bhx_pos`.
 
 Trong phpMyAdmin, mở tab **Import**, chọn `database_test_bundle.sql` rồi nhấn **Import**. Tài khoản kiểm thử: `quantri`, `quanly`, `nhanvien`, `thuviec`, `tamnghi`, `nghiviec`; mật khẩu chung `Bhx@123`. Tài khoản thử việc có thể đăng nhập; tài khoản tạm nghỉ và nghỉ việc bị từ chối đăng nhập. Không dùng các tài khoản mẫu cho môi trường thật.
 
@@ -72,10 +80,10 @@ GROUP BY DATE(NgayLap)
 ORDER BY DATE(NgayLap);
 ```
 
-Các file SQL hiện chưa định nghĩa stored procedure, trigger hoặc view; logic nghiệp vụ và phép tổng hợp báo cáo hiện được xử lý ở API. Bộ truy vấn trên giúp đối chiếu trực tiếp dữ liệu nguồn với kết quả API/giao diện.
+SQL có stored procedure và event để xét hạng thành viên theo quý; không có trigger hoặc view. Các file SQL không tạo bảng báo cáo: logic tổng hợp báo cáo vẫn được API xử lý. Bộ truy vấn trên giúp đối chiếu trực tiếp dữ liệu nguồn với kết quả API/giao diện.
 
 `database.sql` vẫn là schema khởi tạo database mới cho ứng dụng. Không dùng nó để ghi đè database đang chạy. Khi nâng cấp database cũ để dùng khuyến mãi theo từng sản phẩm, sao lưu database rồi chạy `migrate_product_promotions.sql`; các liên kết khuyến mãi-danh mục cũ được giữ lại nhưng ứng dụng không còn sử dụng. Mở sửa từng khuyến mãi sản phẩm trong giao diện và chọn lại sản phẩm cụ thể.
 
 Khuyến mãi theo sản phẩm có thể đặt giá trị tối thiểu bằng 0 trở lên. Ngưỡng được tính trên tổng tiền hàng trước khi giảm của các sản phẩm được chọn cho chương trình; khi đạt ngưỡng, khuyến mãi tự áp dụng cho các sản phẩm đó.
 
-Để lưới phân quyền điều khiển thanh điều hướng và thêm quyền Khách hàng cho các nhóm trong database hiện có, sao lưu database rồi chạy `migrate_role_navigation_permissions.sql`.
+Với database hiện có, sao lưu rồi chạy `migrate_customer_tiers_quarterly.sql` để cài lịch xét hạng; quản trị viên cũng cần bật Event Scheduler. Để lưới phân quyền điều khiển thanh điều hướng và thêm quyền Khách hàng cho các nhóm, chạy `migrate_role_navigation_permissions.sql`.
