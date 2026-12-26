@@ -243,7 +243,7 @@ async function actionHandler(req,res){
     if(![1,2].includes(status))throw new HttpError(422,'Trạng thái sản phẩm không hợp lệ.');
     if(!Number.isSafeInteger(minStock)||minStock<0||minStock>99999)throw new HttpError(422,'Mức tồn tối thiểu phải từ 0 đến 99.999.');
     if(expiry&&!validDate(expiry))throw new HttpError(422,'Hạn sử dụng không hợp lệ.');
-    if(expiry&&expiry<=new Date().toISOString().slice(0,10))throw new HttpError(422,'Hạn sử dụng phải sau ngày hiện tại.');
+    if(id===0&&expiry&&expiry<=new Date().toISOString().slice(0,10))throw new HttpError(422,'Hạn sử dụng phải sau ngày hiện tại.');
     try{
       let productId=id;
       if(id>0){
@@ -277,6 +277,7 @@ async function actionHandler(req,res){
     if(!Number.isSafeInteger(productId)||productId<=0)throw new HttpError(422,'Mã sản phẩm không hợp lệ.');
     if(!Number.isSafeInteger(quantity)||quantity<=0||quantity>99999)throw new HttpError(422,'Số lượng nhập phải là số nguyên dương không quá 99.999.');
     if(expiry&&!validDate(expiry))throw new HttpError(422,'Hạn sử dụng không hợp lệ.');
+    if(expiry&&expiry<=new Date().toISOString().slice(0,10))throw new HttpError(422,'Hạn sử dụng phải sau ngày hiện tại.');
     if(note.length>255)throw new HttpError(422,'Ghi chú không được quá 255 ký tự.');
     try{
       await transaction(async connection=>{

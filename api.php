@@ -167,7 +167,7 @@ if($action==='product_save'){
     if(mb_strlen($unit)<1||mb_strlen($unit)>20)json_response(['success'=>false,'message'=>'Đơn vị tính không hợp lệ.'],422);
     if($minStock<0||$minStock>99999)json_response(['success'=>false,'message'=>'Mức tồn tối thiểu phải từ 0 đến 99.999.'],422);
     if($expiry!==''&&!preg_match('/^\d{4}-\d{2}-\d{2}$/',$expiry))json_response(['success'=>false,'message'=>'Hạn sử dụng không hợp lệ.'],422);
-    if($expiry!==''&&$expiry<=date('Y-m-d'))json_response(['success'=>false,'message'=>'Hạn sử dụng phải sau ngày hiện tại.'],422);
+    if($id===0&&$expiry!==''&&$expiry<=date('Y-m-d'))json_response(['success'=>false,'message'=>'Hạn sử dụng phải sau ngày hiện tại.'],422);
     try{
         if($id>0){
             $stmt=$pdo->prepare('UPDATE SAN_PHAM SET TenSP=?,Barcode=?,FK_MaDanhMuc=?,FK_MaTrangThaiSP=?,GiaBan=?,DonViTinh=?,MucTonToiThieu=?,HanSuDung=?,NgayCapNhatTon=NOW() WHERE MaSP=?');
@@ -189,6 +189,7 @@ if($action==='receipt'){
     $note=trim((string)($input['note']??''));
     if($qty<=0||$qty>99999)json_response(['success'=>false,'message'=>'Số lượng nhập phải là số nguyên dương không quá 99.999.'],422);
     if($expiry&&!preg_match('/^\d{4}-\d{2}-\d{2}$/',$expiry))json_response(['success'=>false,'message'=>'Hạn sử dụng không hợp lệ.'],422);
+    if($expiry&&$expiry<=date('Y-m-d'))json_response(['success'=>false,'message'=>'Hạn sử dụng phải sau ngày hiện tại.'],422);
     $pdo->beginTransaction();
     try{
         $stmt=$pdo->prepare('SELECT MaSP,FK_MaTrangThaiSP FROM SAN_PHAM WHERE MaSP=? FOR UPDATE');

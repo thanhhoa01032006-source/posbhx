@@ -461,7 +461,7 @@ async function staticApiFallback(action,data={}){
     if(name&&name.length>200)throw new Error('Tên sản phẩm không được quá 200 ký tự.');
     if(barcode&&!/^\d{13}$/.test(barcode))throw new Error('Mã vạch phải đúng 13 chữ số.');
     if(expiry&&parseDateOnly(expiry)===null)throw new Error('Hạn sử dụng không hợp lệ.');
-    if(expiry&&expiry<=getLocalDateString())throw new Error('Hạn sử dụng phải sau ngày hiện tại.');
+    if(id===0&&expiry&&expiry<=getLocalDateString())throw new Error('Hạn sử dụng phải sau ngày hiện tại.');
     if(action==='product_update'||id>0){
       const product=products.find(item=>item.id===id);
       if(!product)throw new Error('Không tìm thấy sản phẩm.');
@@ -648,6 +648,9 @@ async function staticApiFallback(action,data={}){
     const product=products.find(item=>item.id===productId);
     if(!Number.isInteger(quantity)||quantity<=0||quantity>99999)throw new Error('Số lượng nhập phải là số nguyên dương không quá 99.999.');
     if(!product||product.status!=='Đang bán')throw new Error('Sản phẩm không tồn tại hoặc đang ngừng bán.');
+    const expiry=String(data.expiry||'');
+    if(expiry&&parseDateOnly(expiry)===null)throw new Error('Hạn sử dụng không hợp lệ.');
+    if(expiry&&expiry<=getLocalDateString())throw new Error('Hạn sử dụng phải sau ngày hiện tại.');
     let stockMap={};
     try{stockMap=JSON.parse(localStorage.getItem('bhxStaticStock')||'{}')}catch{}
     const nextStock=Number(stockMap[productId]??product.stock)+quantity;
@@ -655,7 +658,6 @@ async function staticApiFallback(action,data={}){
     stockMap[productId]=nextStock;
     localStorage.setItem('bhxStaticStock',JSON.stringify(stockMap));
     product.stock=nextStock;
-    const expiry=String(data.expiry||'');
     if(expiry){
       let expiryMap={};
       try{expiryMap=JSON.parse(localStorage.getItem('bhxStaticExpiry')||'{}')}catch{}
@@ -1309,7 +1311,7 @@ function openProductModal(id){
       const minStock=Number(document.getElementById('mpMinStock').value);
       const expiry=document.getElementById('mpExpiry').value;
       if(!Number.isInteger(minStock)||minStock<0||minStock>99999){toast('Mức tồn tối thiểu phải là số nguyên từ 0 đến 99.999.',true);return false}
-      if(expiry&&expiry<=getLocalDateString()){toast('Hạn sử dụng phải sau ngày hiện tại.',true);return false}
+      if(!id&&expiry&&expiry<=getLocalDateString()){toast('Hạn sử dụng phải sau ngày hiện tại.',true);return false}
       if(id){
         p.name=name;p.barcode=barcode;p.category=document.getElementById('mpCategory').value;p.price=price;
         p.unit=document.getElementById('mpUnit').value.trim();p.status=document.getElementById('mpStatus').value;p.min=minStock;p.expiry=expiry;
@@ -1369,7 +1371,7 @@ function openReceiptModal(id){
   if(!p)return;
   openModal('Nhập hàng - '+p.name,`
     <div class="form-grid">
-      <div class="field"><label>Ngày nhập</label><input id="receiptDate" type="date" value="${new Date().toISOString().slice(0,10)}" readonly></div>
+      <div class="field"><label>Ngày nhập</label><input id="receiptDate" type="date" value="${getLocalDateString()}" readonly></div>
       <div class="field"><label>Số lượng nhận thêm</label><input id="receiptQty" type="number" min="1" max="99999" step="1" value="1"></div>
       <div class="field"><label>Hạn sử dụng</label><input id="receiptExpiry" type="date"></div>
       <div class="field full"><label>Ghi chú</label><textarea id="receiptNote" placeholder="Ví dụ: Xe hàng đầu mối A"></textarea></div>
@@ -1380,7 +1382,7 @@ function openReceiptModal(id){
       const expiry=document.getElementById('receiptExpiry').value;
       if(expiry){
         const today=document.getElementById('receiptDate').value;
-        if(expiry<today){toast('Hạn sử dụng không được trước ngày nhập hàng.',true);return false}
+        if(expiry<=today){toast('Hạn sử dụng phải sau ngày nhập hàng.',true);return false}
       }
       apiPost('receipt',{product_id:p.id,quantity:qty,expiry:expiry||'',note:document.getElementById('receiptNote').value.trim()})
         .then(async()=>{

@@ -253,6 +253,43 @@ test('new products cannot use an expiry on or before today',async()=>{
   assert.equal(saved.success,true);
 });
 
+test('existing expired products can be stopped without changing expiry',async()=>{
+  const app=createStaticApp(createStorage());
+  const now=new Date();
+  const yesterdayDate=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+  const yesterday=[yesterdayDate.getFullYear(),String(yesterdayDate.getMonth()+1).padStart(2,'0'),String(yesterdayDate.getDate()).padStart(2,'0')].join('-');
+  const updated=await app.hooks.staticApiFallback('product_update',{
+    id:8,
+    status:'Ngừng bán',
+    expiry:yesterday
+  });
+  const product=(await app.hooks.staticApiFallback('products')).items.find(item=>item.MaSP===8);
+  assert.equal(updated.success,true);
+  assert.equal(product.TenTrangThaiSP,'Ngừng bán');
+  assert.equal(product.HanSuDung,yesterday);
+});
+
+test('stock receipts cannot use an expiry on or before today',async()=>{
+  const app=createStaticApp(createStorage());
+  const now=new Date();
+  const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  const yesterdayDate=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+  const yesterday=[yesterdayDate.getFullYear(),String(yesterdayDate.getMonth()+1).padStart(2,'0'),String(yesterdayDate.getDate()).padStart(2,'0')].join('-');
+  const tomorrowDate=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  const tomorrow=[tomorrowDate.getFullYear(),String(tomorrowDate.getMonth()+1).padStart(2,'0'),String(tomorrowDate.getDate()).padStart(2,'0')].join('-');
+
+  await assert.rejects(
+    app.hooks.staticApiFallback('receipt',{product_id:1,quantity:1,expiry:yesterday}),
+    /phải sau ngày hiện tại/
+  );
+  await assert.rejects(
+    app.hooks.staticApiFallback('receipt',{product_id:1,quantity:1,expiry:today}),
+    /phải sau ngày hiện tại/
+  );
+  const saved=await app.hooks.staticApiFallback('receipt',{product_id:1,quantity:1,expiry:tomorrow});
+  assert.equal(saved.success,true);
+});
+
 test('expiry warning uses the 7-day boundary',()=>{
   const app=createStaticApp(createStorage());
   const expired=app.hooks.getExpiryWarning('2026-12-26','2026-12-26');
