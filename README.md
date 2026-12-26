@@ -19,11 +19,60 @@ Các lệnh `npm start`, `npm run db:schema`, và `npm run db:create-admin` ch�
 
 ## Cơ sở dữ liệu kiểm thử
 
-File [`database_test_bundle.sql`](./database_test_bundle.sql) là gói kiểm thử một file, lấy dữ liệu từ catalog web và dữ liệu demo trong `assets/js/static-demo-data.js`: 75 sản phẩm, 10 khách hàng, 75 phiếu nhập mẫu để đối chiếu tồn kho, 335 hóa đơn và 1.007 dòng chi tiết trong 7 ngày. Các thay đổi của `migrate_product_promotions.sql` và `migrate_role_navigation_permissions.sql` đã được phản ánh trong gói này. File tạo database riêng `bhx_pos_test`, không xóa database hiện có; chỉ nhập một lần vào database kiểm thử trống, không nhập vào database thật `bhx_pos`.
+File [`database_test_bundle.sql`](./database_test_bundle.sql) là gói kiểm thử một file, lấy catalog từ web và dữ liệu giao dịch trong `assets/js/static-demo-data.js`: 75 sản phẩm, 10 khách hàng, 75 phiếu nhập fixture để đối chiếu tồn kho, 335 hóa đơn đã thanh toán cùng 1 hóa đơn đã hủy để kiểm thử báo cáo, tổng cộng 1.008 dòng chi tiết. Bộ dữ liệu bao phủ đủ bốn trạng thái nhân viên. Các thay đổi của `migrate_product_promotions.sql` và `migrate_role_navigation_permissions.sql` đã được phản ánh trong gói này. File tạo database riêng `bhx_pos_test`, không xóa database hiện có; chỉ nhập một lần vào database kiểm thử trống, không nhập vào database thật `bhx_pos`.
 
-Trong phpMyAdmin, mở tab **Import**, chọn `database_test_bundle.sql` rồi nhấn **Import**. Tài khoản kiểm thử: `quantri`, `quanly`, `nhanvien`; mật khẩu chung `Bhx@123`. Không dùng các tài khoản mẫu cho môi trường thật.
+Trong phpMyAdmin, mở tab **Import**, chọn `database_test_bundle.sql` rồi nhấn **Import**. Tài khoản kiểm thử: `quantri`, `quanly`, `nhanvien`, `thuviec`, `tamnghi`, `nghiviec`; mật khẩu chung `Bhx@123`. Tài khoản thử việc có thể đăng nhập; tài khoản tạm nghỉ và nghỉ việc bị từ chối đăng nhập. Không dùng các tài khoản mẫu cho môi trường thật.
 
-Các file SQL hiện chưa định nghĩa stored procedure, trigger hoặc view; gói kiểm thử này bao gồm schema, ràng buộc và dữ liệu mẫu để kiểm tra. Logic nghiệp vụ hiện được xử lý ở API.
+### Ràng buộc và ca kiểm thử
+
+Schema đặt `NOT NULL`, `UNIQUE`, khóa ngoại và `CHECK` để chặn dữ liệu không hợp lệ ngay tại MySQL. Các điều kiện nghiệp vụ liên quan nhiều bảng hoặc mật khẩu đầu vào vẫn do API kiểm tra trong giao dịch.
+
+| Trường hợp | Quy tắc cần kiểm thử | Nơi kiểm tra |
+| --- | --- | --- |
+| Nhân viên/khách hàng: họ tên | 2–100 ký tự sau khi bỏ khoảng trắng đầu/cuối | API và `CHECK` |
+| Nhân viên/khách hàng: số điện thoại | Đúng 10 chữ số, đầu số 03/05/07/08/09; không trùng trong cùng bảng | API, `CHECK`, `UNIQUE` |
+| Tài khoản: tên đăng nhập | 4–50 ký tự, chỉ chữ ASCII, số, `_`; không trùng (không phân biệt hoa/thường theo collation) | API, `CHECK`, `UNIQUE` |
+| Tài khoản: mật khẩu | Khi tạo: 6–50 ký tự, không có khoảng trắng; sửa để trống thì giữ mật khẩu cũ. DB chỉ lưu chuỗi bcrypt, không lưu mật khẩu thô | API; `CHECK` xác nhận định dạng bcrypt |
+| Nhân viên: trạng thái | 1 Đang làm việc, 2 Thử việc, 3 Tạm nghỉ, 4 Đã nghỉ việc. Hồ sơ/tài khoản vẫn giữ; trạng thái 1–2 đăng nhập được, 3–4 không đăng nhập được | Khóa ngoại/`CHECK`; API đăng nhập |
+| Sản phẩm | Tên 1–200 ký tự; mã vạch 13 chữ số và duy nhất; giá 0–999.999.999; đơn vị 1–20; tồn không âm; tồn tối thiểu 0–99.999 | API, `CHECK`, `UNIQUE`, khóa ngoại |
+| Nhập hàng | Số lượng nguyên 1–99.999; nhân viên và sản phẩm phải tồn tại | API, `CHECK`, khóa ngoại |
+| Khuyến mãi | Phần trăm >0 và ≤100; ngày bắt đầu ≤ ngày kết thúc; loại hóa đơn bắt buộc ngưỡng >0; loại sản phẩm cho phép ngưỡng NULL/0; loại sản phẩm phải chọn ít nhất một sản phẩm | API, `CHECK`, khóa ngoại; yêu cầu chọn sản phẩm do API kiểm tra |
+| Hóa đơn/chi tiết | Số lượng >0; tiền giảm nằm trong tiền hàng; thành tiền = số lượng × đơn giá − giảm; tổng thanh toán = tổng tiền hàng − giảm hóa đơn | `CHECK`, khóa ngoại, khóa chính ghép |
+
+Ca âm tiêu biểu để chạy: số điện thoại `0412345678`, số điện thoại trùng trong cùng bảng, tên đăng nhập `nv-01` hoặc trùng khác hoa/thường, mật khẩu ngắn hơn 6 ký tự/có khoảng trắng, trạng thái nhân viên ngoài 1–4, mã vạch không đủ 13 số, tồn kho âm, phần trăm giảm bằng 0 hoặc 101, ngày kết thúc trước ngày bắt đầu, khuyến mãi hóa đơn có ngưỡng 0, và hóa đơn có tổng tiền không khớp chi tiết. Các giá trị này phải bị API hoặc ràng buộc SQL tương ứng từ chối.
+
+Để kiểm tra báo cáo, chạy các truy vấn chỉ đọc dưới đây sau khi import. Hệ thống **không tạo bảng báo cáo**: API truy vấn trực tiếp `HOA_DON`, trả dữ liệu tổng quan, theo phương thức thanh toán và theo ngày cho thẻ số liệu/biểu đồ trên giao diện. Chỉ hóa đơn có trạng thái `1` (Đã thanh toán) được tính; hóa đơn `392` trạng thái `2` là dữ liệu kiểm thử để xác nhận bị loại khỏi báo cáo.
+
+Kết quả mong đợi cho khoảng `2026-12-13` đến `2026-12-19`: **335 hóa đơn, doanh thu 78.080.620 đồng**. Hóa đơn đã hủy không được cộng vào hai chỉ số này.
+
+```sql
+-- Tổng quan theo khoảng ngày
+SELECT COUNT(*) AS invoiceCount, COALESCE(SUM(TongThanhToan), 0) AS revenue
+FROM HOA_DON
+WHERE FK_MaTrangThaiHD = 1
+  AND DATE(NgayLap) BETWEEN '2026-12-13' AND '2026-12-19';
+
+-- Doanh thu theo phương thức thanh toán
+SELECT p.TenPhuongThuc, COUNT(*) AS invoiceCount,
+       COALESCE(SUM(h.TongThanhToan), 0) AS revenue
+FROM HOA_DON h
+JOIN PHUONG_THUC_THANH_TOAN p ON p.MaPhuongThuc = h.FK_MaPhuongThuc
+WHERE h.FK_MaTrangThaiHD = 1
+  AND DATE(h.NgayLap) BETWEEN '2026-12-13' AND '2026-12-19'
+GROUP BY p.MaPhuongThuc, p.TenPhuongThuc
+ORDER BY p.MaPhuongThuc;
+
+-- Doanh thu theo ngày
+SELECT DATE(NgayLap) AS reportDate, COUNT(*) AS invoiceCount,
+       COALESCE(SUM(TongThanhToan), 0) AS revenue
+FROM HOA_DON
+WHERE FK_MaTrangThaiHD = 1
+  AND DATE(NgayLap) BETWEEN '2026-12-13' AND '2026-12-19'
+GROUP BY DATE(NgayLap)
+ORDER BY DATE(NgayLap);
+```
+
+Các file SQL hiện chưa định nghĩa stored procedure, trigger hoặc view; logic nghiệp vụ và phép tổng hợp báo cáo hiện được xử lý ở API. Bộ truy vấn trên giúp đối chiếu trực tiếp dữ liệu nguồn với kết quả API/giao diện.
 
 `database.sql` vẫn là schema khởi tạo database mới cho ứng dụng. Không dùng nó để ghi đè database đang chạy. Khi nâng cấp database cũ để dùng khuyến mãi theo từng sản phẩm, sao lưu database rồi chạy `migrate_product_promotions.sql`; các liên kết khuyến mãi-danh mục cũ được giữ lại nhưng ứng dụng không còn sử dụng. Mở sửa từng khuyến mãi sản phẩm trong giao diện và chọn lại sản phẩm cụ thể.
 

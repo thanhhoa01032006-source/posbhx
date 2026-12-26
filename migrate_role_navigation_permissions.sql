@@ -1,5 +1,9 @@
 USE bhx_pos;
 
+UPDATE CHUC_NANG
+SET TenChucNang='Báo cáo'
+WHERE MaChucNang=7 AND TenChucNang='Báo cáo & Tổng kết ca';
+
 INSERT IGNORE INTO CHUC_NANG (MaChucNang,TenChucNang)
 VALUES (9,'Khách hàng');
 
