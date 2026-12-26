@@ -392,7 +392,7 @@ INSERT INTO SAN_PHAM
 (72,'Vỉ 4 viên pin tiểu AAA Panasonic Alkaline LR03T/4BPKV (LR03T/4B-V)','8935000002063',13,1,63000,'vỉ',NULL,25,'2026-12-19 08:00:00',8,NULL),
 (73,'Thịt đùi heo C.P','8935000002064',14,1,29400,'gói',NULL,20,'2026-12-19 08:00:00',8,NULL),
 (74,'Ba chỉ bò Mỹ Hot pot An Gia Food gói 250g','8935000002065',14,1,125000,'gói',NULL,15,'2026-12-19 08:00:00',5,NULL),
-(75,'Cá basa phi lê đông lạnh','8935000002066',14,1,33750,'gói',NULL,12,'2026-12-19 08:00:00',5,NULL);
+(75,'Cá basa phi lê đông lạnh','8935000002066',14,2,33750,'gói',NULL,12,'2026-12-19 08:00:00',5,NULL);
 
 -- Web snapshot: 75 products, 16 categories, 10 customers, 335 invoices, and 1,007 invoice lines.
 -- Sales period: 2026-12-13 through 2026-12-19; data source: assets/js/app.js and assets/js/static-demo-data.js.
